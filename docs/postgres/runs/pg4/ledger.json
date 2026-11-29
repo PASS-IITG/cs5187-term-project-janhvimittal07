@@ -1,0 +1,262 @@
+{
+ "targets": {
+  "f_improve_performance_foreign_key": {
+   "rounds": 0,
+   "status": "deferred",
+   "best": null,
+   "found": 0,
+   "llm_failures": 0
+  },
+  "f_improve_performance_internal_row": {
+   "rounds": 3,
+   "status": "retired",
+   "best": "hunt_pg4_f_improve_performance_internal_row_r3",
+   "found": 12,
+   "llm_failures": 0,
+   "last_feedback": "# Feedback for generator `hunt_pg4_f_improve_performance_internal_row_r3` (engine-measured, seed 1, DuckDB 2.0.0)\n\n**Quality: ok**\n* distinct query templates: 1233; queries per case: {3: 67, 4: 69, 5: 73, 6: 83}\n* cases generated 300, ran 300, setup valid 292\n* queries 1340, valid 1321 (**valid rate 98.6%**)\n* semantic oracles run (TLP / NoREC checks; ':variant_error' = a variant raised an ordinary error, no verdict): norec:ok 369, tlp_where:ok 349, tlp_where_own:ok 369, tlp_wrap:ok 821\n* no target switch for this feature, so reach cannot be measured; 111 distinct operator trees\n* findings: 0 unique \n\n## Most common SQL errors (make the generator avoid or deliberately keep them)\n* x8: (setup failed) FeatureNotSupported[NAN]: indexes on virtual generated columns are not supported\n* x2: UndefinedTable[NPN]: relation \"r\" does not exist LINE N: ...T ALL (SELECT x.id, y.cN AS yc, x.cN AS xc FROM r \n* x2: UndefinedTable[NPN]: relation \"r\" does not exist LINE N: SELECT a.id FROM t a JOIN r b ON a.id = b.id WHERE ((\n* x2: UndefinedTable[NPN]: relation \"r\" does not exist LINE N: SELECT b.id FROM r b LEFT JOIN t a ON a.id = b.id AND\n* x1: UndefinedColumn[N]: column x.cN does not exist LINE N: ((SELECT x.cN, x.id, x.cN, x.cN FROM t x WHERE length(x\n* x1: UndefinedColumn[N]: column x.cN does not exist LINE N: SELECT x.id, x.cN, x.cN, x.cN, x.cN, x.cN, x.cN FROM t \n\n## Next round\nRaise reach rate and plan-shape variety; add NULLs / empty tables / duplicates / nesting; keep valid rate high. Do not game these numbers: a generator whose queries are trivially valid but never reach the target is useless.\n",
+   "scaled": true
+  },
+  "f_perform_earlier_constant_folding": {
+   "rounds": 1,
+   "status": "deferred",
+   "best": "hunt_pg4_f_perform_earlier_constant_folding_r1",
+   "found": 10,
+   "llm_failures": 0,
+   "last_feedback": "# Feedback for generator `hunt_pg4_f_perform_earlier_constant_folding_r1` (engine-measured, seed 1, DuckDB 2.0.0)\n\n**Quality: ok**\n* (warning) 100% of queries are valid: a real generator hits some binder errors on unusual shapes\n* (warning) every case has exactly 5 queries (fine only if the queries themselves vary structurally)\n* distinct query templates: 327; queries per case: {5: 300}\n* cases generated 300, ran 300, setup valid 300\n* queries 1500, valid 1500 (**valid rate 100.0%**)\n* semantic oracles run (TLP / NoREC checks; ':variant_error' = a variant raised an ordinary error, no verdict): norec:ok 600, tlp_where:ok 600, tlp_where_own:ok 600, tlp_wrap:ok 724\n* no target switch for this feature, so reach cannot be measured; 19 distinct operator trees\n* findings: 42 unique {'self_check': 4, 'norec_diff': 14, 'tlp_diff': 23, 'config_diff': 1}\n\n## Next round\nRaise reach rate and plan-shape variety; add NULLs / empty tables / duplicates / nesting; keep valid rate high. Do not game these numbers: a generator whose queries are trivially valid but never reach the target is useless.\n\n\n## Triage of its hits\n* candidate_new: self_check self_check@default: ( select i , case when exists ( select N from i where i = i and coalesce ( i , - N ) = - N and i < N\n* candidate_new: self_check self_check@parallel: ( select i , case when exists ( select N from i where i = i and coalesce ( i , - N ) = - N and i < \n* candidate_new: norec_diff norec_diff@norec: select sum ( case when i < N or exists ( select N from i as i where i = i and not i is false ) then N \n* candidate_new: self_check self_check@default: ( select i , exists ( select N from i where i = i and i is not false ) as i from i where i is not nu\n* candidate_new: self_check self_check@parallel: ( select i , exists ( select N from i where i = i and i is not false ) as i from i where i is not n\n* candidate_new: norec_diff norec_diff@norec: select sum ( case when i < N or not exists ( select N from i as i where i = i and i is not null and i \n* candidate_new: tlp_diff tlp_diff@tlp_where: select i , exists ( select N from i as i where i = i and i is not null and i is distinct from - N ) \n* candidate_new: norec_diff norec_diff@norec: select sum ( case when i < N or exists ( select N from i as i where i = i and i is distinct from N ) t\n* candidate_new: tlp_diff tlp_diff@tlp_where: select i from i where ( i < N or exists ( select N from i as i where i = i and i is distinct from N \n* candidate_new: norec_diff norec_diff@norec: select sum ( case when i < N or exists ( select N from i as i where i = i and coalesce ( i , - N ) = -\n(rediscovery = a known issue; low_priority = the optimizer only hides an error; artifact/nondeterministic = your queries were not deterministic or not equivalent - fix that first.) Move to a different hypothesis if the hits are all known.",
+   "scaled": true
+  },
+  "f_window_functions_ignore_nulls": {
+   "rounds": 3,
+   "status": "retired",
+   "best": "hunt_pg4_f_window_functions_ignore_nulls_r3",
+   "found": 0,
+   "llm_failures": 0,
+   "last_feedback": "# Feedback for generator `hunt_pg4_f_window_functions_ignore_nulls_r3` (engine-measured, seed 1, DuckDB 2.0.0)\n\n**Quality: ok**\n* distinct query templates: 380; queries per case: {5: 135, 6: 163}\n* cases generated 300, ran 298, setup valid 298\n* queries 1653, valid 1652 (**valid rate 99.9%**)\n* semantic oracles run (TLP / NoREC checks; ':variant_error' = a variant raised an ordinary error, no verdict): norec:ok 72, tlp_where:ok 63, tlp_where_own:ok 63, tlp_wrap:ok 48\n* no target switch for this feature, so reach cannot be measured; 486 distinct operator trees\n* findings: 1 unique {'timeout': 1}\n\n## Most common SQL errors (make the generator avoid or deliberately keep them)\n* x1: QueryCanceled[N]: canceling statement due to statement timeout\n\n## Next round\nRaise reach rate and plan-shape variety; add NULLs / empty tables / duplicates / nesting; keep valid rate high. Do not game these numbers: a generator whose queries are trivially valid but never reach the target is useless.\n",
+   "scaled": true
+  },
+  "f_not_clauses_converted_efficient": {
+   "rounds": 3,
+   "status": "retired",
+   "best": "hunt_pg4_f_not_clauses_converted_efficient_r3",
+   "found": 0,
+   "llm_failures": 0,
+   "last_feedback": "# Feedback for generator `hunt_pg4_f_not_clauses_converted_efficient_r3` (engine-measured, seed 1, DuckDB 2.0.0)\n\n**Quality: ok**\n* (warning) 100% of queries are valid: a real generator hits some binder errors on unusual shapes\n* distinct query templates: 1534; queries per case: {4: 61, 5: 142, 6: 97}\n* cases generated 300, ran 300, setup valid 300\n* queries 1536, valid 1536 (**valid rate 100.0%**)\n* semantic oracles run (TLP / NoREC checks; ':variant_error' = a variant raised an ordinary error, no verdict): norec:ok 582, tlp_where:ok 730, tlp_where_own:ok 494, tlp_wrap:ok 500\n* no target switch for this feature, so reach cannot be measured; 1381 distinct operator trees\n* findings: 0 unique \n\n## Next round\nRaise reach rate and plan-shape variety; add NULLs / empty tables / duplicates / nesting; keep valid rate high. Do not game these numbers: a generator whose queries are trivially valid but never reach the target is useless.\n",
+   "scaled": true
+  },
+  "f_aggregate_processing_performed_before": {
+   "rounds": 0,
+   "status": "deferred",
+   "best": null,
+   "found": 0,
+   "llm_failures": 0
+  },
+  "f_insert_conflict_do_select": {
+   "rounds": 0,
+   "status": "active",
+   "best": null,
+   "found": 0,
+   "llm_failures": 1
+  }
+ },
+ "llm_calls": 12,
+ "candidates": [
+  {
+   "target": "f_improve_performance_internal_row",
+   "generator": "hunt_pg4_f_improve_performance_internal_row_r1",
+   "cls": "candidate_new",
+   "kind": "self_check",
+   "signature": "self_check@default: select i from i join i on i = i where ( i ) is distinct from ( i ) or ( i . * ) : text is distinct from ( i . * ) : text",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "f_improve_performance_internal_row",
+   "generator": "hunt_pg4_f_improve_performance_internal_row_r1",
+   "cls": "candidate_new",
+   "kind": "self_check",
+   "signature": "self_check@parallel: select i from i join i on i = i where ( i ) is distinct from ( i ) or ( i . * ) : text is distinct from ( i . * ) : text",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "f_improve_performance_internal_row",
+   "generator": "hunt_pg4_f_improve_performance_internal_row_r3_scale",
+   "cls": "candidate_new",
+   "kind": "self_check",
+   "signature": "self_check@default: ( select i , grouping ( i ) as i , count ( * ) as n , count ( i ) as i , sum ( i ) as i from i where not ( case when i is null then false else i < > ( S : int4r",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "f_improve_performance_internal_row",
+   "generator": "hunt_pg4_f_improve_performance_internal_row_r3_scale",
+   "cls": "candidate_new",
+   "kind": "self_check",
+   "signature": "self_check@parallel: ( select i , grouping ( i ) as i , count ( * ) as n , count ( i ) as i , sum ( i ) as i from i where not ( case when i is null then false else i < > ( S : int4r",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "f_improve_performance_internal_row",
+   "generator": "hunt_pg4_f_improve_performance_internal_row_r3_scale",
+   "cls": "candidate_new",
+   "kind": "self_check",
+   "signature": "self_check@default: ( select i from i where ( case when i is null then true else i < > chr ( N + ( N ) % N ) : \" char \" end ) and ( i < ( case when ( N ) % N = N then S : float8 wh",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "f_improve_performance_internal_row",
+   "generator": "hunt_pg4_f_improve_performance_internal_row_r3_scale",
+   "cls": "candidate_new",
+   "kind": "self_check",
+   "signature": "self_check@parallel: ( select i from i where ( case when i is null then true else i < > chr ( N + ( N ) % N ) : \" char \" end ) and ( i < ( case when ( N ) % N = N then S : float8 wh",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "f_improve_performance_internal_row",
+   "generator": "hunt_pg4_f_improve_performance_internal_row_r3_scale",
+   "cls": "candidate_new",
+   "kind": "self_check",
+   "signature": "self_check@default: ( select i , grouping ( i ) as i , count ( * ) as n , count ( i ) as i , sum ( i ) as i from i where not ( i > ( S : date + ( N ) % N ) and ( i = lpad ( N ) % N",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "f_improve_performance_internal_row",
+   "generator": "hunt_pg4_f_improve_performance_internal_row_r3_scale",
+   "cls": "candidate_new",
+   "kind": "self_check",
+   "signature": "self_check@parallel: ( select i , grouping ( i ) as i , count ( * ) as n , count ( i ) as i , sum ( i ) as i from i where not ( i > ( S : date + ( N ) % N ) and ( i = lpad ( N ) % N",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "f_improve_performance_internal_row",
+   "generator": "hunt_pg4_f_improve_performance_internal_row_r3_scale",
+   "cls": "candidate_new",
+   "kind": "self_check",
+   "signature": "self_check@default: ( select i , count ( i ) over ( partition by i order by i ) as i , sum ( i ) over ( order by i rows between N preceding and current row ) as i from i where ( i ",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "f_improve_performance_internal_row",
+   "generator": "hunt_pg4_f_improve_performance_internal_row_r3_scale",
+   "cls": "candidate_new",
+   "kind": "self_check",
+   "signature": "self_check@parallel: ( select i , count ( i ) over ( partition by i order by i ) as i , sum ( i ) over ( order by i rows between N preceding and current row ) as i from i where ( i ",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "f_improve_performance_internal_row",
+   "generator": "hunt_pg4_f_improve_performance_internal_row_r3_scale",
+   "cls": "candidate_new",
+   "kind": "self_check",
+   "signature": "self_check@default: ( select i from i where case when i is null then false else i < > chr ( N + ( N ) % N ) : \" char \" end ) except all ( select i from i where case when i is null ",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "f_improve_performance_internal_row",
+   "generator": "hunt_pg4_f_improve_performance_internal_row_r3_scale",
+   "cls": "candidate_new",
+   "kind": "self_check",
+   "signature": "self_check@parallel: ( select i from i where case when i is null then false else i < > chr ( N + ( N ) % N ) : \" char \" end ) except all ( select i from i where case when i is null ",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "f_perform_earlier_constant_folding",
+   "generator": "hunt_pg4_f_perform_earlier_constant_folding_r1",
+   "cls": "candidate_new",
+   "kind": "self_check",
+   "signature": "self_check@default: ( select i , case when exists ( select N from i where i = i and coalesce ( i , - N ) = - N and i < N ) then N when i > N then N else N end as i from i except al",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "f_perform_earlier_constant_folding",
+   "generator": "hunt_pg4_f_perform_earlier_constant_folding_r1",
+   "cls": "candidate_new",
+   "kind": "self_check",
+   "signature": "self_check@parallel: ( select i , case when exists ( select N from i where i = i and coalesce ( i , - N ) = - N and i < N ) then N when i > N then N else N end as i from i except al",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "f_perform_earlier_constant_folding",
+   "generator": "hunt_pg4_f_perform_earlier_constant_folding_r1",
+   "cls": "candidate_new",
+   "kind": "norec_diff",
+   "signature": "norec_diff@norec: select sum ( case when i < N or exists ( select N from i as i where i = i and not i is false ) then N else N end ) from i",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "f_perform_earlier_constant_folding",
+   "generator": "hunt_pg4_f_perform_earlier_constant_folding_r1",
+   "cls": "candidate_new",
+   "kind": "self_check",
+   "signature": "self_check@default: ( select i , exists ( select N from i where i = i and i is not false ) as i from i where i is not null or i = N except all select i , exists ( select N from i w",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "f_perform_earlier_constant_folding",
+   "generator": "hunt_pg4_f_perform_earlier_constant_folding_r1",
+   "cls": "candidate_new",
+   "kind": "self_check",
+   "signature": "self_check@parallel: ( select i , exists ( select N from i where i = i and i is not false ) as i from i where i is not null or i = N except all select i , exists ( select N from i w",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "f_perform_earlier_constant_folding",
+   "generator": "hunt_pg4_f_perform_earlier_constant_folding_r1",
+   "cls": "candidate_new",
+   "kind": "norec_diff",
+   "signature": "norec_diff@norec: select sum ( case when i < N or not exists ( select N from i as i where i = i and i is not null and i is distinct from - N ) then N else N end ) from i",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "f_perform_earlier_constant_folding",
+   "generator": "hunt_pg4_f_perform_earlier_constant_folding_r1",
+   "cls": "candidate_new",
+   "kind": "tlp_diff",
+   "signature": "tlp_diff@tlp_where: select i , exists ( select N from i as i where i = i and i is not null and i is distinct from - N ) as i from i where ( i is not null or i = N ) and ( i . s < >",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "f_perform_earlier_constant_folding",
+   "generator": "hunt_pg4_f_perform_earlier_constant_folding_r1",
+   "cls": "candidate_new",
+   "kind": "norec_diff",
+   "signature": "norec_diff@norec: select sum ( case when i < N or exists ( select N from i as i where i = i and i is distinct from N ) then N else N end ) from i",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "f_perform_earlier_constant_folding",
+   "generator": "hunt_pg4_f_perform_earlier_constant_folding_r1",
+   "cls": "candidate_new",
+   "kind": "tlp_diff",
+   "signature": "tlp_diff@tlp_where: select i from i where ( i < N or exists ( select N from i as i where i = i and i is distinct from N ) and ( i < > cast ( S as int ) is null",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "f_perform_earlier_constant_folding",
+   "generator": "hunt_pg4_f_perform_earlier_constant_folding_r1",
+   "cls": "candidate_new",
+   "kind": "norec_diff",
+   "signature": "norec_diff@norec: select sum ( case when i < N or exists ( select N from i as i where i = i and coalesce ( i , - N ) = - N and i is distinct from - N ) then N else N end ) from i",
+   "main": null,
+   "minimized": null
+  }
+ ]
+}

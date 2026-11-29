@@ -1,0 +1,85 @@
+20:23 hunt_pg3_clauses_r2 valid rate 94.7% findings: 1 unique {'timeout': 1}
+     {}
+20:24 hunt_pg3_clauses_r3 valid rate 100.0% findings: 0 unique 
+20:28 hunt_pg3_equivclass_r1 valid rate 100.0% findings: 0 unique 
+20:34 hunt_pg3_equivclass_r2 valid rate 100.0% findings: 0 unique 
+20:36 hunt_pg3_equivclass_r3 valid rate 100.0% findings: 0 unique 
+20:37 hunt_pg3_plancat_r1 valid rate 100.0% findings: 50 unique {'tlp_diff': 29, 'norec_diff': 7, 'self_check': 14}
+     {'candidate_new': 40, 'not_triaged': 1}
+     candidate_new tlp_diff 19 -> 11 statements tlp_diff@tlp_where_own: select i from i as i where ( i is not distinct from null ) is null
+     candidate_new norec_diff 17 -> 9 statements norec_diff@norec: select sum ( case when i is not distinct from null then N else N end ) from i as i
+     candidate_new norec_diff 17 -> 9 statements norec_diff@norec: select sum ( case when i is null then N else N end ) from i as i
+     candidate_new tlp_diff 18 -> 10 statements tlp_diff@tlp_where_own: select i from i as i where ( not ( i > = N ) is null
+     candidate_new norec_diff 16 -> 8 statements norec_diff@norec: select sum ( case when not ( i > = N ) then N else N end ) from i as i
+     candidate_new tlp_diff 20 -> 12 statements tlp_diff@tlp_where_own: select i from i as i where ( i is null ) is null
+     candidate_new norec_diff 16 -> 8 statements norec_diff@norec: select sum ( case when i < N then N else N end ) from i as i
+     candidate_new norec_diff 18 -> 10 statements norec_diff@norec: select sum ( case when i is null and i in ( N , N ) then N else N end ) from i as i
+     candidate_new norec_diff 16 -> 7 statements norec_diff@norec: select sum ( case when i is null or i < N then N else N end ) from i as i
+     candidate_new norec_diff 16 -> 8 statements norec_diff@norec: select sum ( case when i < = - N then N else N end ) from i as i
+     candidate_new tlp_diff 18 -> 10 statements tlp_diff@tlp_wrap: select * from ( select i from i where coalesce ( i , - N ) < N order by N , N ) as s ( i ) where ( s . i is null ) is null
+     candidate_new tlp_diff 19 -> 9 statements tlp_diff@tlp_where: select i from i as i where case when i is null then true else i < N end and ( i is null ) is null
+     candidate_new tlp_diff 19 -> 11 statements tlp_diff@tlp_wrap: select * from ( select i from i where ( i < N ) is not false order by N , N ) as s ( i ) where ( not ( s . i is null ) is null
+     candidate_new tlp_diff 19 -> 11 statements tlp_diff@tlp_where_own: select i from i as i where ( i is null and i in ( N , N ) is null
+     candidate_new tlp_diff 20 -> 12 statements tlp_diff@tlp_wrap: select * from ( select i from i where ( i < N ) is not false order by N , N ) as s ( i ) where ( s . i is null ) is null
+     candidate_new tlp_diff 19 -> 11 statements tlp_diff@tlp_where_own: select i from i as i where ( i < = - N ) is null
+     candidate_new tlp_diff 18 -> 10 statements tlp_diff@tlp_where_own: select i from i as i where ( i < N ) is null
+     candidate_new tlp_diff 18 -> 10 statements tlp_diff@tlp_wrap: select * from ( select i from i where i is null or i < N order by N , N ) as s ( i ) where ( s . i < = cast ( S as integer ) or ( s
+     candidate_new tlp_diff 19 -> 11 statements tlp_diff@tlp_wrap: select * from ( select i from i where i is null or i < N order by N , N ) as s ( i ) where ( s . i is null ) is null
+     candidate_new tlp_diff 18 -> 9 statements tlp_diff@tlp_where_own: select i from i as i where ( i is null or i < N ) is null
+     candidate_new tlp_diff 19 -> 13 statements tlp_diff@tlp_wrap: select * from ( select i from i left join i on i = i and i < = N where not ( i > = N ) or i is null order by N , N ) as s ( i ) whe
+     candidate_new tlp_diff 19 -> 11 statements tlp_diff@tlp_wrap: select * from ( select i from i where case when i is null then true else i < N end order by N , N ) as s ( i ) where ( not ( s . i 
+     candidate_new tlp_diff 18 -> 10 statements tlp_diff@tlp_wrap: select * from ( select i from i where ( i < N ) is not false order by N , N ) as s ( i ) where ( not ( s . i < > cast ( S as intege
+     candidate_new tlp_diff 19 -> 11 statements tlp_diff@tlp_wrap: select * from ( select i from i where ( i < N ) is not false order by N , N ) as s ( i ) where ( not ( s . i < > cast ( S as intege
+     candidate_new tlp_diff 19 -> 13 statements tlp_diff@tlp_wrap: select * from ( select i from i left join i on i = i and i < = N where i is null and i in ( N , N ) or i is null order by N , N ) a
+     candidate_new tlp_diff 19 -> 13 statements tlp_diff@tlp_wrap: select * from ( select i from i left join i on i = i and i < = N where i < = - N or i is null order by N , N ) as s ( i ) where ( n
+     candidate_new tlp_diff 19 -> 10 statements tlp_diff@tlp_wrap: select * from ( select i from i where ( i < N ) is not false order by N , N ) as s ( i ) where ( s . i is null ) or ( s . i > = cas
+     candidate_new tlp_diff 18 -> 10 statements tlp_diff@tlp_wrap: select * from ( select i from i where coalesce ( i , - N ) < N order by N , N ) as s ( i ) where ( s . i < cast ( S as integer ) is
+     candidate_new tlp_diff 18 -> 10 statements tlp_diff@tlp_wrap: select * from ( select i from i where i is null or i < N order by N , N ) as s ( i ) where ( s . i is null ) and ( s . i < = cast (
+     candidate_new tlp_diff 19 -> 13 statements tlp_diff@tlp_wrap: select * from ( select i from i left join i on i = i and i < = N where i is null or i < N or i is null order by N , N ) as s ( i ) 
+     candidate_new tlp_diff 19 -> 10 statements tlp_diff@tlp_wrap: select * from ( select i from i where case when i is null then true else i < N end order by N , N ) as s ( i ) where ( s . i is nul
+     candidate_new tlp_diff 18 -> 10 statements tlp_diff@tlp_where: select i from i as i where coalesce ( i , - N ) < N and ( i is null ) is null
+     candidate_new tlp_diff 19 -> 11 statements tlp_diff@tlp_wrap: select * from ( select i from i where coalesce ( i , - N ) < N order by N , N ) as s ( i ) where ( not ( s . i = cast ( S as intege
+     candidate_new tlp_diff 18 -> 10 statements tlp_diff@tlp_where: select i from i as i where not ( i < N ) is false and ( i is null ) is null
+     candidate_new tlp_diff 19 -> 11 statements tlp_diff@tlp_wrap: select * from ( select i from i where ( i < N ) is not false order by N , N ) as s ( i ) where ( s . i is null ) or ( s . i is null
+     candidate_new tlp_diff 18 -> 12 statements tlp_diff@tlp_wrap: select * from ( select i from i left join i on i = i and i < = N where i < N or i is null order by N , N ) as s ( i ) where ( s . i
+     candidate_new self_check 15 -> 7 statements self_check@default: ( select i from i where i < = - N ) except all ( with i as materialized ( select i from i ) select i from i where i < = - N ) unio
+     candidate_new self_check 21 -> 13 statements self_check@parallel: ( select i from i where i < = - N ) except all ( with i as materialized ( select i from i ) select i from i where i < = - N ) uni
+     candidate_new self_check 15 -> 7 statements self_check@default: ( select i from i where not ( i > = N ) except all ( with i as materialized ( select i from i ) select i from i where not ( i > = 
+     candidate_new self_check 21 -> 13 statements self_check@parallel: ( select i from i where not ( i > = N ) except all ( with i as materialized ( select i from i ) select i from i where not ( i > =
+     not_triaged summary  10 more distinct hit shapes not triaged (max_hits=40): self_check
+20:40 hunt_pg3_plancat_r2 valid rate 94.1% findings: 0 unique 
+20:41 hunt_pg3_prepjointree_r1 valid rate 99.8% findings: 0 unique 
+20:43 hunt_pg3_prepjointree_r2 valid rate 89.2% findings: 0 unique 
+20:47 hunt_pg3_prepjointree_r3 valid rate 99.7% findings: 0 unique 
+20:49 hunt_pg3_prepunion_r1 valid rate 100.0% findings: 4 unique {'self_check': 4}
+     {'candidate_new': 4}
+     candidate_new self_check 18 -> 3 statements self_check@default: ( select ( i ) : numeric as i , ( i ) : text ) collate " i " as i from ( select i as i . s as i from i where ( coalesce ( i , - N 
+     candidate_new self_check 24 -> 9 statements self_check@parallel: ( select ( i ) : numeric as i , ( i ) : text ) collate " i " as i from ( select i as i . s as i from i where ( coalesce ( i , - N
+     candidate_new self_check 17 -> 4 statements self_check@default: ( select ( i ) : numeric as i , ( i ) : text ) collate " i " as i from ( select i as i , max ( i . s ) as i from i where not ( i <
+     candidate_new self_check 23 -> 10 statements self_check@parallel: ( select ( i ) : numeric as i , ( i ) : text ) collate " i " as i from ( select i as i , max ( i . s ) as i from i where not ( i 
+20:52 hunt_pg3_prepunion_r2 valid rate 99.9% findings: 0 unique 
+20:55 hunt_pg3_prepunion_r3 valid rate 93.1% findings: 2 unique {'config_diff': 2}
+     {'candidate_new': 1, 'duplicate': 1}
+     candidate_new config_diff 42 -> 11 statements config_diff@parallel: select s . i , s . i from ( select i . n as i from i inner join i on i = i where i is distinct from N ) union ( select i . n as 
+20:57 hunt_pg3_relnode_r1 valid rate 100.0% findings: 0 unique 
+20:58 hunt_pg3_relnode_r2 valid rate 95.9% findings: 1 unique {'error_diff': 1}
+     {'low_priority': 1}
+21:00 hunt_pg3_relnode_r3 valid rate 91.4% findings: 0 unique 
+21:02 hunt_pg3_subselect_r1 valid rate 89.2% findings: 0 unique 
+21:04 hunt_pg3_subselect_r2 valid rate 100.0% findings: 1 unique {'internal': 1}
+     {'candidate_new': 1}
+     candidate_new internal 18 -> 14 statements crash/internal: [XXN] unrecognized node type: N
+21:15 hunt_pg3_subselect_r3 valid rate 91.4% findings: 1 unique {'error_diff': 1}
+     {'low_priority': 1}
+21:19 hunt_pg4_f_improve_performance_internal_row_r1 valid rate 100.0% findings: 2 unique {'self_check': 2}
+     {'candidate_new': 2}
+     candidate_new self_check 11 -> 5 statements self_check@default: select i from i join i on i = i where ( i ) is distinct from ( i ) or ( i . * ) : text is distinct from ( i . * ) : text
+     candidate_new self_check 17 -> 11 statements self_check@parallel: select i from i join i on i = i where ( i ) is distinct from ( i ) or ( i . * ) : text is distinct from ( i . * ) : text
+21:21 hunt_pg4_f_improve_performance_internal_row_r2 valid rate 100.0% findings: 0 unique 
+21:24 hunt_pg4_f_improve_performance_internal_row_r3 valid rate 100.0% findings: 0 unique 
+21:29 hunt_pg4_f_perform_earlier_constant_folding_r1 valid rate 100.0% findings: 261 unique {'norec_diff': 36, 'self_check': 166, 'tlp_diff': 59}
+     {'candidate_new': 2, 'same_cause': 37, 'duplicate': 1, 'not_triaged': 1}
+     candidate_new norec_diff 18 -> 8 statements norec_diff@norec: select sum ( case when i < N or exists ( select N from i as i where i = i and i is not null and i is distinct from - N ) then N else
+     candidate_new norec_diff 19 -> 9 statements norec_diff@norec: select sum ( case when i < N or exists ( select N from i as i where i = i and not i is true ) then N else N end ) from i
+     not_triaged summary  221 more distinct hit shapes not triaged (max_hits=40): norec_diff, self_check, tlp_diff
+DONE

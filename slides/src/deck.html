@@ -1,0 +1,883 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Semantic Directed Fuzzing of DuckDB</title>
+<style>
+/*@FONTS@*/
+:root{
+  --bg:#141413; --panel:#1d1d1b; --panel2:#252522; --line:#3a3a36;
+  --ink:#f0efec; --ink2:#c3c2b7; --ink3:#8f8e86;
+  --accent:#f2c94c; --accent-dim:rgba(242,201,76,.14);
+  --s1:#3987e5; --s2:#d95926; --s3:#199e70;
+  --ok:#3fb950; --ok-bg:rgba(63,185,80,.15);
+  --warn:#d29922; --warn-bg:rgba(210,153,34,.16);
+  --idle:#9a9a92; --idle-bg:rgba(154,154,146,.14);
+  --sans:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0b0b0a;color:var(--ink);font-family:var(--sans);overflow:hidden}
+#stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#deck{position:relative;width:1280px;height:720px;transform-origin:center center;background:var(--bg);flex:none}
+.slide{position:absolute;inset:0;padding:48px 64px 64px;display:none;flex-direction:column;background:var(--bg);overflow:hidden}
+.slide.cur{display:flex}
+.kicker{font-family:var(--mono);font-size:15px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin:0 0 10px}
+h1{font-size:50px;line-height:1.08;font-weight:800;margin:0 0 18px;letter-spacing:-.02em}
+h2{font-size:36px;line-height:1.15;font-weight:800;margin:0 0 26px;letter-spacing:-.015em}
+h3{font-size:21px;font-weight:600;margin:0 0 10px;color:var(--ink)}
+p,li{font-size:22px;line-height:1.45;color:var(--ink2)}
+ul{margin:0;padding-left:1.1em} li{margin:0 0 10px} li::marker{color:var(--accent)}
+b,strong{color:var(--ink);font-weight:600}
+.mono{font-family:var(--mono);font-variant-ligatures:none}
+pre,code,.foot,.kicker,.badge{font-variant-ligatures:none}
+.muted{color:var(--ink3)}
+.small{font-size:16px}
+.foot{position:absolute;left:64px;right:64px;bottom:22px;display:flex;justify-content:space-between;font-family:var(--mono);font-size:13px;color:var(--ink3);letter-spacing:.03em}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:40px;flex:1;min-height:0;align-items:start}
+.cols.c64{grid-template-columns:1.25fr 1fr}
+.cols.c46{grid-template-columns:1fr 1.3fr}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px 22px}
+.novel{display:inline-block;font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.1em;color:var(--accent);border:1.5px solid var(--accent);border-radius:999px;padding:2px 9px;margin-left:8px;vertical-align:3px}
+.prior{display:inline-block;font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(--ink3);border:1.5px solid var(--line);border-radius:999px;padding:2px 9px;margin-left:8px;vertical-align:3px}
+.badge{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:13px;font-weight:700;border-radius:6px;padding:3px 9px;white-space:nowrap}
+.badge::before{font-size:12px}
+.b-fixed{color:var(--ok);background:var(--ok-bg)} .b-fixed::before{content:"✔"}
+.b-pr{color:var(--warn);background:var(--warn-bg)} .b-pr::before{content:"⇄"}
+.b-open{color:var(--idle);background:var(--idle-bg)} .b-open::before{content:"○"}
+.todo{font-family:var(--mono);font-size:14px;color:#ff9b9b;background:rgba(255,120,120,.1);border:1px dashed #ff9b9b;border-radius:6px;padding:3px 8px;display:inline-block}
+pre.sql,pre.code{font-family:var(--mono);font-size:16px;line-height:1.5;background:#0f0f0e;border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:0;white-space:pre;overflow:hidden;color:#e6e4dc}
+.kw{color:#7fb4ff;font-weight:700} .st{color:#9fd88a} .nu{color:#f7a76c} .cm{color:#86857e;font-style:italic} .ty{color:#d6a8ff}
+.f{opacity:0;transition:opacity .35s ease}
+.f.on{opacity:1}
+svg text{font-family:var(--sans)}
+table.t{border-collapse:collapse;width:100%}
+table.t th{font-family:var(--mono);font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--ink3);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+table.t td{font-size:16px;color:var(--ink2);padding:6px 8px;border-bottom:1px solid #2a2a27;vertical-align:middle}
+table.t td.n{font-family:var(--mono);color:var(--ink);font-weight:700;white-space:nowrap}
+table.t td.num{font-family:var(--mono);text-align:right;color:var(--ink)}
+.stat{display:flex;flex-direction:column}
+.stat .v{font-size:58px;font-weight:800;color:var(--ink);line-height:1}
+.stat .l{font-family:var(--mono);font-size:14px;color:var(--ink3);letter-spacing:.05em;text-transform:uppercase;margin-top:8px}
+.kv{display:grid;grid-template-columns:200px 1fr;gap:10px 22px;font-size:19px}
+.kv div:nth-child(odd){font-family:var(--mono);font-size:14px;color:var(--ink3);text-transform:uppercase;letter-spacing:.05em;padding-top:4px}
+.kv div:nth-child(even){color:var(--ink2)}
+.field{margin-bottom:14px}
+.field .k{font-family:var(--mono);font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+.field .v{font-size:18px;line-height:1.4;color:var(--ink2)}
+a{color:var(--ink);text-decoration-color:var(--accent)}
+.banner{display:flex;gap:44px;align-items:flex-end}
+.chip{font-family:var(--mono);font-size:14px;color:var(--ink2);background:var(--panel2);border-radius:6px;padding:2px 8px}
+aside.notes{display:none}
+#check{display:none}
+@media print{
+  @page{size:1280px 720px;margin:0}
+  html,body{overflow:visible;height:auto;background:var(--bg)}
+  #stage{position:static;display:block}
+  #deck{transform:none!important;width:1280px;height:auto;background:none}
+  .slide{display:flex!important;position:relative;width:1280px;height:720px;break-after:page;page-break-after:always}
+  .f{opacity:1!important;transition:none}
+}
+</style>
+</head>
+<body>
+<div id="stage"><div id="deck">
+
+<!-- 1 TITLE -->
+<section class="slide" data-title="Title" data-nofoot>
+  <div style="flex:1;display:flex;flex-direction:column;justify-content:center">
+    <p class="kicker">CS5187 · Term project · Final meeting</p>
+    <h1 style="font-size:56px;max-width:1050px">Semantic Directed Fuzzing of DuckDB via Static Analysis and LLMs</h1>
+    <p style="font-size:26px;color:var(--ink);margin:6px 0 34px">Prabhnoor · Niket · Janhvi</p>
+    <p class="muted" style="font-size:18px;margin:0">IIT Guwahati · November 2026</p>
+  </div>
+  <div class="banner" style="border-top:1px solid var(--line);padding-top:22px">
+    <div class="stat"><span class="v">16</span><span class="l">bugs filed upstream</span></div>
+    <div class="stat"><span class="v" style="color:var(--ok)">4</span><span class="l">fixed upstream</span></div>
+    <div class="stat"><span class="v" style="color:var(--warn)">9</span><span class="l">more with an open fix PR</span></div>
+    <div class="stat"><span class="v">8</span><span class="l">silent wrong results</span></div>
+  </div>
+  <aside class="notes">Good afternoon. Our project is semantic directed fuzzing of DuckDB, using static analysis and large language models. In one sentence: we built a set of fuzzing methods that aim at specific parts of DuckDB's query engine, mostly single optimizer rules, and we used them to find bugs in the released DuckDB 2.0.0. The headline numbers are on the slide. We filed 16 previously unknown bugs upstream. Four are already fixed by the DuckDB developers, and nine more have an open pull request with a fix. Eight of the sixteen are silent wrong results, which means DuckDB returns a wrong answer without any error. In the next twenty minutes I will explain the problem, our method in detail, the results, and then walk through our five best bugs, followed by what we learned and what we would do next.</aside>
+</section>
+
+<!-- 2 PROBLEM -->
+<section class="slide" data-title="Problem">
+  <p class="kicker">Problem</p>
+  <h2>Optimizer bugs hide behind valid, ordinary SQL</h2>
+  <div class="cols c46">
+    <div>
+      <ul>
+        <li>A test must be <b>valid</b> and <b>reach one rewrite</b></li>
+        <li>Wrong results raise <b>no alarm</b></li>
+        <li>Generic fuzzing re-finds known bugs: <b>70,980</b> SQLsmith queries, <b>0</b> new</li>
+      </ul>
+    </div>
+    <div>
+      <pre class="sql">CREATE TABLE f(d DOUBLE);
+INSERT INTO f VALUES (1.5), (-2.5), ('nan'), ('inf');
+
+SELECT d FROM f WHERE -d > 'nan'::DOUBLE;
+-- DuckDB 2.0.0: 4 rows      expected: no rows</pre>
+      <p class="small muted" style="margin-top:10px">Issue #28052 · one rewrite rule turns an always-false filter into an always-true one.</p>
+    </div>
+  </div>
+  <aside class="notes">Why is this hard? A database fuzzer has two problems a normal fuzzer does not have. First, the input must be semantically valid SQL, or it is rejected by the parser and binder long before it reaches the interesting code. Second, the deep states we care about, like a single rewrite rule in the optimizer, only run when the query has a very specific shape. And the worst bugs there do not crash. They return a wrong answer. Look at the example on the right, which is one of our bugs. DuckDB sorts NaN above every other number, so minus d greater than NaN is false for every row. DuckDB 2.0.0 returns all four rows. Nothing crashes, nothing is logged. Generic grammar-based fuzzing struggles here: our SQLsmith campaign ran almost seventy-one thousand queries and found no new bug, only things upstream already knew.</aside>
+</section>
+
+<!-- 3 KEY IDEA -->
+<section class="slide" data-title="Key idea">
+  <p class="kicker">Key idea</p>
+  <h2 style="max-width:1100px">Aim an LLM at one optimizer rule, make it write a test generator with a bug hypothesis, and let the database judge it.</h2>
+  <ul style="margin-top:6px">
+    <li class="f" data-s="1"><b>Rule cards</b>: targets mined from source and fix history <span class="novel">NOVEL</span></li>
+    <li class="f" data-s="2"><b>Hypothesis-first generator programs</b>, not single queries <span class="novel">NOVEL</span></li>
+    <li class="f" data-s="3"><b>Engine judge</b>: rule-level reach measured from query plans <span class="novel">NOVEL</span></li>
+    <li class="f" data-s="4"><b>Four methods, one core</b> → 16 upstream bugs, 4 fixed</li>
+  </ul>
+  <aside class="notes">Our key idea fits in one sentence: point an LLM at one optimizer rule at a time, make it write a test generator program together with an explicit bug hypothesis, and let the database, not the LLM, decide whether the tests actually reached that rule. There are four contributions. First, rule cards: for each rule we automatically extract its source conditions and its recent fix history, because a fix usually covers only the reported case and the next bug sits right next to it. Second, the LLM writes a generator program, not a single query, and must state a hypothesis about what could break. Third, an engine judge that measures, from real query plans, whether the rule fired. These three are new compared with the closest prior work, WhiteFox and Fuzz4All; a backup slide has the full comparison. Fourth, we run four methods side by side over one shared oracle and triage core, which produced sixteen upstream bugs.</aside>
+</section>
+
+<!-- 4 ARCHITECTURE -->
+<section class="slide" data-title="Architecture">
+  <p class="kicker">Methodology · 1/5</p>
+  <h2>Four methods in parallel, one shared core</h2>
+  <svg viewBox="0 0 1152 470" width="1152" height="470" style="display:block">
+    <defs>
+      <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8f8e86"/></marker>
+      <marker id="ara" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f2c94c"/></marker>
+    </defs>
+    <g class="f" data-s="1">
+      <g font-size="15" fill="#c3c2b7">
+        <rect x="0" y="0" width="270" height="104" rx="10" fill="#1d1d1b" stroke="#3a3a36"/>
+        <text x="16" y="30" font-size="19" font-weight="700" fill="#f0efec">A · Classic fuzzing</text>
+        <text x="16" y="56">SQLsmith on ASan/UBSan build</text><text x="16" y="78">test sweeps · issue replay</text>
+        <text x="254" y="30" text-anchor="end" font-family="JetBrains Mono" font-size="14" fill="#8f8e86">0 new</text>
+        <rect x="294" y="0" width="270" height="104" rx="10" fill="#1d1d1b" stroke="#3a3a36"/>
+        <text x="310" y="30" font-size="19" font-weight="700" fill="#f0efec">B · Feature fuzzers</text>
+        <text x="310" y="56">hand-written, new 2.0 features</text><text x="310" y="78">triggers · LATERAL · delim join</text>
+        <text x="548" y="30" text-anchor="end" font-family="JetBrains Mono" font-size="14" fill="#8f8e86">1 new</text>
+        <rect x="588" y="0" width="270" height="104" rx="10" fill="#1d1d1b" stroke="#3a3a36"/>
+        <text x="604" y="30" font-size="19" font-weight="700" fill="#f0efec">C · Hints + LLM</text>
+        <text x="604" y="56">static hints · new-code diff</text><text x="604" y="78">feature cards · fix dossiers</text>
+        <text x="842" y="30" text-anchor="end" font-family="JetBrains Mono" font-size="14" fill="#8f8e86">3 new</text>
+        <rect x="882" y="0" width="270" height="104" rx="10" fill="#1d1d1b" stroke="#f2c94c"/>
+        <text x="898" y="30" font-size="19" font-weight="700" fill="#f0efec">D · Rule loop</text>
+        <text x="898" y="56">rule cards · hypothesis</text><text x="898" y="78">LLM-written generators</text>
+        <text x="1136" y="30" text-anchor="end" font-family="JetBrains Mono" font-size="14" fill="#f2c94c">12 new</text>
+      </g>
+    </g>
+    <g class="f" data-s="2">
+      <path d="M723,104 V170 H135 V200" fill="none" stroke="#8f8e86" stroke-width="2" marker-end="url(#ar)"/>
+      <path d="M1017,104 V170 H723" fill="none" stroke="#8f8e86" stroke-width="2"/>
+      <rect x="0" y="206" width="270" height="96" rx="10" fill="#252522" stroke="#f2c94c"/>
+      <text x="16" y="236" font-size="19" font-weight="700" fill="#f0efec">1 · Engine judge</text>
+      <text x="16" y="262" font-size="15" fill="#c3c2b7">valid rate · rule-level reach</text>
+      <text x="16" y="284" font-size="15" fill="#c3c2b7">plan trees · query skeletons</text>
+    </g>
+    <g class="f" data-s="3">
+      <path d="M135,104 V150 H429 V200" fill="none" stroke="#8f8e86" stroke-width="2" marker-end="url(#ar)"/>
+      <path d="M429,104 V150" fill="none" stroke="#8f8e86" stroke-width="2"/>
+      <path d="M270,254 H288" stroke="#8f8e86" stroke-width="2" marker-end="url(#ar)"/>
+      <rect x="294" y="206" width="270" height="96" rx="10" fill="#252522" stroke="#3a3a36"/>
+      <text x="310" y="236" font-size="19" font-weight="700" fill="#f0efec">2 · Oracles</text>
+      <text x="310" y="262" font-size="15" fill="#c3c2b7">5 configurations: rule on/off,</text>
+      <text x="310" y="284" font-size="15" fill="#c3c2b7">delim CTE, 1 thread, verification</text>
+    </g>
+    <g class="f" data-s="4">
+      <path d="M564,254 H582" stroke="#8f8e86" stroke-width="2" marker-end="url(#ar)"/>
+      <rect x="588" y="206" width="270" height="96" rx="10" fill="#252522" stroke="#3a3a36"/>
+      <text x="604" y="236" font-size="19" font-weight="700" fill="#f0efec">3 · Triage</text>
+      <text x="604" y="262" font-size="15" fill="#c3c2b7">verify · registry · minimize</text>
+      <text x="604" y="284" font-size="15" fill="#c3c2b7">re-run on main · search GitHub</text>
+    </g>
+    <g class="f" data-s="5">
+      <path d="M858,254 H876" stroke="#8f8e86" stroke-width="2" marker-end="url(#ar)"/>
+      <rect x="882" y="206" width="270" height="96" rx="10" fill="#252522" stroke="#3a3a36"/>
+      <text x="898" y="236" font-size="19" font-weight="700" fill="#f0efec">4 · A person</text>
+      <text x="898" y="262" font-size="15" fill="#c3c2b7">reads the rule's code,</text>
+      <text x="898" y="284" font-size="15" fill="#c3c2b7">files issue or fix PR</text>
+      <path d="M1017,302 V352" stroke="#8f8e86" stroke-width="2" marker-end="url(#ar)"/>
+      <rect x="760" y="358" width="392" height="48" rx="10" fill="none" stroke="#3fb950"/>
+      <text x="956" y="389" text-anchor="middle" font-size="17" font-weight="600" fill="#f0efec">16 issues · 4 fixed · 9 with fix PR</text>
+    </g>
+    <g class="f" data-s="6">
+      <path d="M60,302 V440 H1100 V114" fill="none" stroke="#f2c94c" stroke-width="2" stroke-dasharray="7 6" marker-end="url(#ara)"/>
+      <text x="80" y="432" font-size="16" fill="#f2c94c">measured feedback → next LLM round (D): valid rate · reach · top errors · queries that missed</text>
+    </g>
+  </svg>
+  <div class="foot"><span></span><span></span></div>
+  <aside class="notes">Here is the whole system. On top are the four methods, which we ran in parallel because each covers a blind spot of the others. Method A is classic fuzzing: SQLsmith against a sanitizer build, sweeps over DuckDB's own tests, and replay of old issues. Method B is hand-written fuzzers for features new in DuckDB 2.0, like triggers. Method C feeds static hints, new-code diffs, feature cards and fix dossiers to an LLM that writes generators. Method D is the rule-targeted loop, which found most of our bugs. Below is the shared core. Generators written by an LLM first pass the engine judge. Every test then runs under five oracle configurations, every difference goes through automatic triage, and finally a person reads the candidate and files it. Nothing is filed automatically. The dashed arrow is the loop: the judge's measurements become the prompt for the next round in Method D. Note that this feedback is measured reach and errors, not line coverage.</aside>
+</section>
+
+<!-- 5 STATIC ANALYSIS -->
+<section class="slide" data-title="Where to look">
+  <p class="kicker">Methodology · 2/5 · where to look</p>
+  <h2>Static hints and rule cards pick the targets</h2>
+  <div class="cols">
+    <div class="card">
+      <h3>Static hints <span class="prior">METHOD C</span></h3>
+      <p style="font-size:19px;margin:0 0 12px"><b>24,816</b> hints from C++ via tree-sitter. <b>80.9%</b> never run by 2,560 seed tests.</p>
+      <pre class="code" style="font-size:13.5px">{"file": "src/optimizer/rule/move_constants.cpp",
+ "line": 41, "kind": "sink",
+ "value": "D_ASSERT(arithmetic.return_type
+           .IsIntegral())"}</pre>
+      <p class="small muted" style="margin:10px 0 0">Kinds: 12,580 branches · 9,845 constants · 2,391 sinks</p>
+    </div>
+    <div class="card f" data-s="1" style="border-color:var(--accent)">
+      <h3>Rule cards <span class="novel">NOVEL</span></h3>
+      <p style="font-size:19px;margin:0 0 12px">One card per rule: <b>49</b> for DuckDB 2.0.0.</p>
+      <ul style="font-size:17px">
+        <li style="font-size:17px">every early exit: when the rewrite fires</li>
+        <li style="font-size:17px">every value it builds: bounds, casts, folded constants</li>
+        <li style="font-size:17px">recent fixes + the tests they added</li>
+      </ul>
+      <pre class="code" style="font-size:13px;margin-top:10px">score = 2·min(fixes,6) + min(commits,15)
+      + 3·min(sites,10) + 15[rule] + 5[marker]</pre>
+    </div>
+  </div>
+  <div class="foot"><span></span><span></span></div>
+  <aside class="notes">Where do we look? We have two kinds of static analysis. On the left is Method C's static hint extraction. A tree-sitter pass over DuckDB's C++ extracts branches, boundary constants and risky sinks such as assertions: twenty-four thousand eight hundred and sixteen hints. We then replayed DuckDB's own 2,560 test scripts on a coverage build, and 80.9 percent of those hints were never executed. That is the unexplored space the LLM is pointed at. The example is a real hint from the move-constants rule, a file where two of our later bugs live. On the right are rule cards, which are what Method D uses. For each optimizer rule a script builds a card with every early exit, every place the rule builds a new value, and the recent fixes plus the tests they added. Cards are ranked by the formula at the bottom, which favours rules that build values and were fixed recently. Mining targets from fix history is new compared with WhiteFox, which reads only the current source.</aside>
+</section>
+
+<!-- 6 LLM GENERATION -->
+<section class="slide" data-title="LLM generation">
+  <p class="kicker">Methodology · 3/5 · generation</p>
+  <h2>The LLM writes a generator program, hypothesis first</h2>
+  <div class="cols c64">
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="f" data-s="1"><div class="field"><div class="k">Prompt = method + contract + rule card + known issues</div></div>
+      <pre class="code" style="font-size:13px">1. READ the target's source file ... list the preconditions
+   under which the rewrite fires (every early return)
+2. Form a concrete HYPOTHESIS about what could be wrong
+3. Generate queries that SATISFY the preconditions</pre></div>
+      <div class="f" data-s="2"><div class="field"><div class="k">Claude Opus states (real META, abridged)</div></div>
+      <pre class="code" style="font-size:13px;white-space:pre-wrap">"hypothesis": "EmptyNeedleRemovalRule matches on the function
+name 'contains', but ... also registers the list, map and struct
+overloads under that name ... Expect silent wrong results"</pre></div>
+      <div class="f" data-s="3"><div class="field"><div class="k">One of 1,350 queries its generate(rng) produced</div></div>
+      <pre class="sql" style="font-size:13.5px">SELECT t.id, u.id FROM t LEFT JOIN u
+  ON t.g = u.g AND contains(u.l, '') ORDER BY t.id, u.id NULLS FIRST;</pre></div>
+    </div>
+    <div>
+      <ul style="font-size:19px">
+        <li style="font-size:19px">Program, not a query: one call → 300–1,500 tests <span class="novel">NOVEL</span></li>
+        <li style="font-size:19px">Reads real source with read-only tools, from an empty folder</li>
+        <li style="font-size:19px">Constants from 275 type-limit literals</li>
+      </ul>
+      <div class="card" style="margin-top:16px;padding:14px 18px">
+        <p class="small" style="margin:0"><b>Models.</b> D: Claude Opus (round 1), Sonnet (repairs). C: Gemini 2.5 Pro, Claude. A local 1.5B model only in the pilot: 57% valid, 0/10 targets reached.</p>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span></span><span></span></div>
+  <aside class="notes">How is the LLM directed? The prompt has four parts: a fixed method, a contract the program must follow, the rule card, and a list of issues that are already known so it does not re-find them. The method asks the model to read the rule's real source with read-only tools, list when the rewrite fires, and state a concrete hypothesis before writing anything. In the middle is the real hypothesis Claude Opus wrote for the empty-needle-removal rule: the rule matches the function name contains, but contains also has list, map and struct versions. Below it is one of the 1,350 queries its generator produced. The model writes a program, not a query, so one call gives hundreds of tests that we can measure. On models I want to be honest: every LLM-found bug came from Claude; Gemini's large round found none. A local 1.5 billion parameter model ran only in our pilot, where 57 percent of its queries were valid and it reached none of ten targets.</aside>
+</section>
+
+<!-- 7 FEEDBACK LOOP -->
+<section class="slide" data-title="Feedback loop">
+  <p class="kicker">Methodology · 4/5 · feedback</p>
+  <h2>The database judges every generator, then feeds back</h2>
+  <div class="cols c64">
+    <svg viewBox="0 0 640 400" width="100%">
+      <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8f8e86"/></marker>
+      <marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f2c94c"/></marker></defs>
+      <g class="f" data-s="1">
+        <rect x="0" y="0" width="280" height="80" rx="10" fill="#1d1d1b" stroke="#3a3a36"/>
+        <text x="16" y="32" font-size="18" font-weight="700" fill="#f0efec">LLM writes generator</text>
+        <text x="16" y="58" font-size="15" fill="#c3c2b7">from card (+ feedback)</text>
+        <path d="M280,40 H352" stroke="#8f8e86" stroke-width="2" marker-end="url(#ar2)"/>
+        <rect x="358" y="0" width="280" height="80" rx="10" fill="#1d1d1b" stroke="#3a3a36"/>
+        <text x="374" y="32" font-size="18" font-weight="700" fill="#f0efec">Run 300 cases</text>
+        <text x="374" y="58" font-size="15" fill="#c3c2b7">rule switch on and off</text>
+      </g>
+      <g class="f" data-s="2">
+        <path d="M498,80 V150" stroke="#8f8e86" stroke-width="2" marker-end="url(#ar2)"/>
+        <rect x="358" y="156" width="280" height="110" rx="10" fill="#252522" stroke="#f2c94c"/>
+        <text x="374" y="186" font-size="18" font-weight="700" fill="#f0efec">Engine judge</text>
+        <text x="374" y="212" font-size="15" fill="#c3c2b7">valid rate · rule-level reach</text>
+        <text x="374" y="234" font-size="15" fill="#c3c2b7">operator trees (EXPLAIN JSON)</text>
+        <text x="374" y="256" font-size="15" fill="#c3c2b7">distinct query skeletons</text>
+      </g>
+      <g class="f" data-s="3">
+        <path d="M358,211 H140 V86" fill="none" stroke="#f2c94c" stroke-width="2" stroke-dasharray="7 6" marker-end="url(#ar3)"/>
+        <text x="150" y="140" font-size="15" fill="#f2c94c">rejected →</text><text x="150" y="160" font-size="15" fill="#f2c94c">repair prompt</text>
+        <text x="150" y="184" font-size="14" fill="#c3c2b7">errors, misses</text><text x="150" y="202" font-size="14" fill="#c3c2b7">≤ 3 rounds</text>
+      </g>
+      <g class="f" data-s="4">
+        <path d="M498,266 V320" stroke="#8f8e86" stroke-width="2" marker-end="url(#ar2)"/>
+        <rect x="358" y="326" width="280" height="62" rx="10" fill="none" stroke="#3fb950"/>
+        <text x="374" y="354" font-size="16" font-weight="600" fill="#f0efec">accepted + hits → 1,500 cases</text>
+        <text x="374" y="376" font-size="14" fill="#c3c2b7">all hits go to triage</text>
+      </g>
+    </svg>
+    <div>
+      <p style="font-size:19px;margin-top:0">Rule-level reach: a marker call <b>only this rule removes</b> must vanish from the plan. <span class="novel">NOVEL</span></p>
+      <table class="t f" data-s="5">
+        <tr><th>Control</th><th>Rule</th><th>Expr</th><th>Verdict</th></tr>
+        <tr><td>cheat: names rule, never fires it</td><td class="num">0.00</td><td class="num">0.23</td><td>rejected</td></tr>
+        <tr><td>positive: date_trunc</td><td class="num">0.33</td><td class="num">0.55</td><td>accepted, re-finds #28527</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="foot"><span></span><span></span></div>
+  <aside class="notes">This is the feedback loop of Method D. The LLM writes a generator, we run three hundred cases with the target rule switched on and off, and the engine judge measures four things from the database itself: how many queries are valid, how many actually reach the rule, how many distinct operator trees appear in EXPLAIN output, and how many distinct query skeletons there are. If the generator fails, those measurements, the most common errors and examples of queries that missed the rule become the next prompt. After three rounds a target retires. Accepted generators with hits are re-run at fifteen hundred cases. The new part is rule-level reach: we pick a marker function that only this rule removes, and check that it disappears from the plan. The table shows why that matters. Our cheat control names the rule but never fires it. Expression-level reach says 0.23, rule-level reach says zero, and the judge rejects it.</aside>
+</section>
+
+<!-- 8 ORACLES & TRIAGE -->
+<section class="slide" data-title="Oracles and triage">
+  <p class="kicker">Methodology · 5/5 · oracles and triage</p>
+  <h2>Five oracles, five triage steps, one person</h2>
+  <div class="cols c46">
+    <div>
+      <h3>Every query, 5 configurations</h3>
+      <ul style="font-size:18px">
+        <li style="font-size:18px">default vs <b>target switch off</b></li>
+        <li style="font-size:18px"><span class="mono" style="font-size:16px">delim_join_as_cte=false</span> · 1 thread</li>
+        <li style="font-size:18px"><span class="mono" style="font-size:16px">PRAGMA enable_verification</span></li>
+        <li style="font-size:18px">Method A adds ASan/UBSan for memory errors <span class="prior">PRIOR WORK</span></li>
+      </ul>
+      <p class="small muted" style="margin-top:14px">Triage: verify → known-issue registry → minimize → re-run on main → search GitHub</p>
+    </div>
+    <div>
+      <h3>Triage funnel in the unattended run (hunt1)</h3>
+      <svg viewBox="0 0 620 300" width="100%" role="img" aria-label="hunt1 funnel: 597 raw hits, 138 triaged, 9 candidates, 6 issues">
+        <g font-size="16" fill="#c3c2b7">
+          <text x="0" y="40">raw hits</text><rect x="150" y="20" width="420" height="30" rx="4" fill="#3987e5"><title>597 raw hits</title></rect><text x="580" y="41" fill="#f0efec" font-family="JetBrains Mono">597</text>
+          <text x="0" y="110">triaged</text><rect x="150" y="90" width="97" height="30" rx="4" fill="#3987e5"><title>138 triaged (at most 10 per round)</title></rect><text x="257" y="111" fill="#f0efec" font-family="JetBrains Mono">138</text>
+          <text x="0" y="180">candidates</text><rect x="150" y="160" width="6.3" height="30" rx="2" fill="#3987e5"><title>9 new candidates</title></rect><text x="166" y="181" fill="#f0efec" font-family="JetBrains Mono">9</text>
+          <text x="0" y="250">issues filed</text><rect x="150" y="230" width="4.2" height="30" rx="2" fill="#3987e5"><title>6 issues filed</title></rect><text x="164" y="251" fill="#f0efec" font-family="JetBrains Mono">6</text>
+        </g>
+        <line x1="150" y1="10" x2="150" y2="270" stroke="#3a3a36"/>
+      </svg>
+      <p class="small muted" style="margin:0">Of 138 triaged: 56 duplicates in run · 54 already fixed on main · 10 low priority · 8 known · 1 artifact · 9 new</p>
+    </div>
+  </div>
+  <div class="foot"><span></span><span></span></div>
+  <aside class="notes">How do we decide what is a bug? Every query runs under five configurations: the default, the target rule switched off, the older decorrelation path, one thread, and DuckDB's own verification mode. A difference in results or in errors is a hit. The switch-on-versus-off oracle itself is not new; it is the simplest differential oracle, related to TLP and NoREC. Method A also uses AddressSanitizer for memory errors. Then triage: we replay the hit in a fresh process, compare it with a registry of known issues, minimize it, re-run it on the newest development build, and search GitHub. The chart shows the funnel in our unattended run: 597 raw hits, 138 looked at, 9 new candidates, 6 filed. Triage dropped 54 hits because they were already fixed on main. A person read only nine candidates, and decided which side was right by reading the rule's code.</aside>
+</section>
+
+<!-- 9 SETUP -->
+<section class="slide" data-title="Setup">
+  <p class="kicker">Experimental setup</p>
+  <h2>One laptop, released DuckDB 2.0.0</h2>
+  <div class="cols">
+    <div class="kv">
+      <div>Hardware</div><div>Intel i3-1315U, 8 threads, <b>7.4 GB RAM</b>, WSL2</div>
+      <div>Target</div><div>DuckDB <b>2.0.0</b> (v2.0.0, d54cbbe3df); fixes checked on main</div>
+      <div>Size</div><div>46 optimizer passes · 29 rule files · 49 cards</div>
+      <div>Workers</div><div>one at a time, with a memory limit</div>
+      <div>LLMs</div><div>Claude Opus / Sonnet (subscription) · Gemini 2.5 Pro</div>
+    </div>
+    <div class="kv">
+      <div>A: SQLsmith</div><div>45 min · 70,980 queries · 92.3% valid</div>
+      <div>A: sanitizer</div><div>14,000 runs · 109 hits · 22 signatures</div>
+      <div>C: Round 2</div><div>12-hour run · 122,590 valid queries</div>
+      <div>D: hunt1</div><div>7–9 Nov · 40 LLM calls · 32 rounds</div>
+      <div>Baseline</div><div>Method A: same oracles, no direction</div>
+    </div>
+  </div>
+  <aside class="notes">Our setup was deliberately modest. Methods A, B and D and the Claude arm of Method C ran on one laptop: an Intel i3 with eight hardware threads and 7.4 gigabytes of RAM under WSL2. We ran one worker at a time with a DuckDB memory limit, because larger settings froze the machine. The target was the released DuckDB 2.0.0, and before filing we re-ran every reproducer on the newest development build. DuckDB 2.0 has 46 optimizer passes and 29 expression rule files, from which we built 49 rule cards. On the right are the campaigns. Method A, our undirected baseline, ran a 45 minute SQLsmith campaign of about seventy-one thousand queries and fourteen thousand sanitizer runs. Method C's second round was a twelve hour unattended run. Method D's unattended run, hunt1, used forty LLM calls over the 7th to the 9th of November.</aside>
+</section>
+
+<!-- 10 RESULTS OVERVIEW -->
+<section class="slide" data-title="Results">
+  <p class="kicker">Results</p>
+  <h2>16 bugs, 23 Oct – 9 Nov; Method D found 12</h2>
+  <div class="cols c64">
+    <div>
+      <svg viewBox="0 0 680 380" width="100%" role="img" aria-label="Issues filed per day by method">
+        <g font-family="JetBrains Mono" font-size="13" fill="#8f8e86">
+          <line x1="40" y1="320" x2="670" y2="320" stroke="#3a3a36"/>
+          <line x1="40" y1="272" x2="670" y2="272" stroke="#2a2a27"/><text x="30" y="276" text-anchor="end">2</text>
+          <line x1="40" y1="224" x2="670" y2="224" stroke="#2a2a27"/><text x="30" y="228" text-anchor="end">4</text>
+          <line x1="40" y1="176" x2="670" y2="176" stroke="#2a2a27"/><text x="30" y="180" text-anchor="end">6</text>
+          <text x="30" y="324" text-anchor="end">0</text>
+          <text x="62" y="342" text-anchor="middle">23 Oct</text><text x="164" y="342" text-anchor="middle">26</text><text x="266" y="342" text-anchor="middle">29</text>
+          <text x="572" y="342" text-anchor="middle">7 Nov</text><text x="640" y="342" text-anchor="middle">9</text>
+        </g>
+        <!-- x = 62 + 34*days since 23 Oct; height 24 per issue -->
+        <rect x="53" y="296" width="18" height="24" rx="3" fill="#3987e5"><title>23 Oct: 1 issue (B) #27759</title></rect>
+        <rect x="121" y="296" width="18" height="24" rx="3" fill="#d95926"><title>25 Oct: 1 issue (C) #27850</title></rect>
+        <rect x="155" y="296" width="18" height="24" rx="3" fill="#d95926"><title>26 Oct: 1 issue (C) #27904</title></rect>
+        <rect x="257" y="296" width="18" height="24" rx="3" fill="#d95926"><title>29 Oct: 1 issue (C) #28052</title></rect>
+        <rect x="563" y="176" width="18" height="144" rx="3" fill="#199e70"><title>7 Nov: 6 issues (D) #28527 #28531 #28532 #28534 #28535 #28536</title></rect>
+        <rect x="597" y="224" width="18" height="96" rx="3" fill="#199e70"><title>8 Nov: 4 issues (D) #28541 #28542 #28559 #28562</title></rect>
+        <rect x="631" y="272" width="18" height="48" rx="3" fill="#199e70"><title>9 Nov: 2 issues (D) #28565 #28566</title></rect>
+        <g font-size="14" fill="#c3c2b7">
+          <text x="62" y="288" text-anchor="middle">1</text><text x="266" y="288" text-anchor="middle">Σ4</text>
+          <text x="572" y="168" text-anchor="middle">Σ10</text><text x="640" y="264" text-anchor="middle">Σ16</text>
+        </g>
+        <g font-size="15" fill="#c3c2b7" transform="translate(60,40)">
+          <rect x="0" y="-12" width="14" height="14" rx="3" fill="#3987e5"/><text x="22" y="0">B · feature fuzzers (1)</text>
+          <rect x="0" y="16" width="14" height="14" rx="3" fill="#d95926"/><text x="22" y="28">C · hints + LLM (3)</text>
+          <rect x="0" y="44" width="14" height="14" rx="3" fill="#199e70"/><text x="22" y="56">D · rule loop (12)</text>
+        </g>
+      </svg>
+      <p class="small muted" style="margin:0">Issues filed per day, by method (A found 0 new). Σ = cumulative.</p>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:26px;padding-top:10px">
+      <div class="stat"><span class="v">8</span><span class="l">silent wrong results</span></div>
+      <div class="stat"><span class="v">5</span><span class="l">internal errors (1 invalidates the DB)</span></div>
+      <div class="stat"><span class="v">3</span><span class="l">spurious errors on valid queries</span></div>
+      <p class="small" style="margin:0">0 crashes · 0 hangs · 0 closed as duplicate or "expected"</p>
+    </div>
+  </div>
+  <aside class="notes">Here are the results over time. We filed sixteen issues between the 23rd of October and the 9th of November, coloured by the method that found them. Method B's trigger fuzzer found the first one. Method C, the hints and LLM generators, found three in late October. Then, once we built the rule-targeted Method D, twelve came in three days: five from an interactive session where Claude read the optimizer with a person in the loop, and seven from the unattended loop. Method A, generic fuzzing, found no new bug. By kind: eight silent wrong results, five internal errors, one of which invalidates the whole database, and three spurious errors on valid queries. I want to be precise: none of them is a crash or a hang, and none was closed by the developers as a duplicate or as expected behaviour.</aside>
+</section>
+
+<!-- 11 ALL BUGS -->
+<section class="slide" data-title="All 16 bugs">
+  <p class="kicker">Results · all issues on github.com/duckdb/duckdb</p>
+  <h2 style="margin-bottom:16px">All 16 bugs</h2>
+  <div class="cols" style="gap:28px">
+    <table class="t">
+      <tr><th>#</th><th>Bug</th><th>Kind</th><th>Status</th></tr>
+      <tr><td class="n">27759</td><td>row trigger into table with BEFORE trigger</td><td>internal</td><td><span class="badge b-fixed">fixed</span></td></tr>
+      <tr><td class="n">27850</td><td>identical EXISTS blocks under UNION ALL</td><td>internal</td><td><span class="badge b-fixed">fixed</span></td></tr>
+      <tr><td class="n">27904</td><td>CROSS JOIN LATERAL, nested count(*)</td><td>internal</td><td><span class="badge b-pr">fix PR</span></td></tr>
+      <tr><td class="n">28052</td><td>negated DOUBLE vs NaN constant</td><td>wrong</td><td><span class="badge b-fixed">fixed</span></td></tr>
+      <tr><td class="n">28527</td><td>date_trunc sub-day part on DATE</td><td>wrong</td><td><span class="badge b-pr">fix PR</span></td></tr>
+      <tr><td class="n">28531</td><td>CAST(ts AS DATE) = date at range limits</td><td>error</td><td><span class="badge b-pr">our PR</span></td></tr>
+      <tr><td class="n">28532</td><td>TIMESTAMP_MS→_S cast invalidates DB</td><td>internal</td><td><span class="badge b-pr">fix PR</span></td></tr>
+      <tr><td class="n">28534</td><td>date_trunc compare near TIMESTAMP end</td><td>error</td><td><span class="badge b-open">open</span></td></tr>
+    </table>
+    <table class="t">
+      <tr><th>#</th><th>Bug</th><th>Kind</th><th>Status</th></tr>
+      <tr><td class="n">28535</td><td>UBIGINT const > BIGINT max, x+c1=c2</td><td>internal</td><td><span class="badge b-pr">fix PR</span></td></tr>
+      <tr><td class="n">28536</td><td>regex empty group (?:) as anchor</td><td>wrong</td><td><span class="badge b-pr">fix PR</span></td></tr>
+      <tr><td class="n">28541</td><td>UHUGEINT const wraps in x+c1=c2</td><td>wrong</td><td><span class="badge b-pr">fix PR</span></td></tr>
+      <tr><td class="n">28542</td><td>TRY_CAST(date AS TS) compare: false not NULL</td><td>wrong</td><td><span class="badge b-open">open</span></td></tr>
+      <tr><td class="n">28559</td><td>top-N window elim., 0.0 vs -0.0 keys</td><td>wrong</td><td><span class="badge b-pr">fix PR</span></td></tr>
+      <tr><td class="n">28562</td><td><span class="mono" style="font-size:14px">contains(list,'')</span> true without <span class="mono" style="font-size:14px">''</span></td><td>wrong</td><td><span class="badge b-fixed">fixed</span></td></tr>
+      <tr><td class="n">28565</td><td>CASE guard around STRUCT cast ignored</td><td>error</td><td><span class="badge b-open">open</span></td></tr>
+      <tr><td class="n">28566</td><td>DOUBLE[] join key: [0.0] = [-0.0]</td><td>wrong</td><td><span class="badge b-pr">fix PR</span></td></tr>
+    </table>
+  </div>
+  <p class="small muted" style="margin:10px 0 0">Status on 17 Nov 2026. 11 of 16 carry DuckDB's bot label "reproduced". Component per bug: backup slide B1.</p>
+  <aside class="notes">This is the full list. Green means fixed upstream: four bugs. Amber means a fix pull request is open: nine bugs. For eight of those the pull request was written by others after reading our report, and one, for 28531, is our own pull request 28547. Grey means open with no pull request yet: three bugs. Eleven of the sixteen carry the label reproduced, which DuckDB's bot account adds when it reproduces a report. You can see a pattern in the right-hand column: many bugs are constants at the limits of their type inside an optimizer rewrite. The rewrite builds a new value, a bound, a moved constant, or a cast, and that value overflows, wraps, or loses a NaN or a sign. Examples are the UHUGEINT constant that wraps in 28541 and the signed zero in 28559 and 28566. The backup slide lists which switch makes each bug disappear.</aside>
+</section>
+
+<!-- 12 METHOD COMPARISON -->
+<section class="slide" data-title="Comparison">
+  <p class="kicker">Results · baseline comparison</p>
+  <h2>Direction beat volume</h2>
+  <div class="cols c64">
+    <table class="t" style="align-self:start">
+      <tr><th>Method</th><th>Work</th><th style="text-align:right">New</th><th style="text-align:right">Fixed</th></tr>
+      <tr><td class="n">A classic</td><td>70,980 SQLsmith · 11,235 differential · 14,000 ASan runs</td><td class="num">0</td><td class="num">0</td></tr>
+      <tr><td class="n">B features</td><td>trigger, window, join, delim-join fuzzers</td><td class="num">1</td><td class="num">1</td></tr>
+      <tr><td class="n">C hints+LLM</td><td>Gemini round: 122,590 valid queries (0 new) · Claude arm</td><td class="num">3</td><td class="num">2</td></tr>
+      <tr><td class="n">D rule loop</td><td>interactive session · 42 loop calls</td><td class="num">12</td><td class="num">1</td></tr>
+    </table>
+    <div>
+      <h3>Line coverage, Method C Round 2</h3>
+      <svg viewBox="0 0 440 130" width="440" height="130" role="img" aria-label="Directed 17.89 percent vs baseline corpus 38.64 percent">
+        <g font-size="15" fill="#c3c2b7">
+          <text x="0" y="30">baseline corpus</text><rect x="140" y="12" width="232" height="26" rx="4" fill="#3987e5"/><text x="380" y="31" font-family="JetBrains Mono" fill="#f0efec">38.64%</text>
+          <text x="0" y="86">directed gens</text><rect x="140" y="68" width="107" height="26" rx="4" fill="#d95926"/><text x="255" y="87" font-family="JetBrains Mono" fill="#f0efec">17.89%</text>
+        </g>
+      </svg>
+      <p class="small" style="margin:0 0 14px">Of 160,389 lines: directed generators go deep, not wide.</p>
+    </div>
+  </div>
+  <aside class="notes">How do the methods compare against the baseline? We do not have a controlled equal-budget experiment, so I will show what each method actually did. Method A, our undirected baseline, ran about seventy-one thousand SQLsmith queries, eleven thousand differential queries, and fourteen thousand sanitizer runs, and found nothing new. Everything it found upstream had already found. Method C's Gemini round ran over a hundred and twenty thousand valid queries without a new bug, while Method D found six bugs from forty LLM calls in the unattended loop. So a better model and a narrower target mattered more than more tests. The coverage chart shows the price of directing: the directed generators of Method C covered 17.89 percent of lines against 38.64 for DuckDB's own test corpus, because each stays close to one target. We did not measure time to first bug under equal budgets, so I make no claim about speed.</aside>
+</section>
+
+<!-- 13 TOP 1 -->
+<section class="slide" data-title="Top bug 1">
+  <p class="kicker">Top bug 1/5 · #28052 · wrong result</p>
+  <h2>A NaN constant flips a comparison rewrite</h2>
+  <div class="cols c64">
+    <pre class="sql" style="align-self:start">CREATE TABLE f(d DOUBLE);
+INSERT INTO f VALUES (1.5), (-2.5), ('nan'), ('inf');
+
+SELECT d FROM f WHERE -d > 'nan'::DOUBLE ORDER BY d;
+-- returns -2.5, 1.5, inf, nan    expected: no rows
+SELECT d FROM f WHERE -d < 'nan'::DOUBLE ORDER BY d;
+-- returns no rows        expected: -2.5, 1.5, inf
+
+SET disabled_optimizers = 'expression_rewriter';
+-- both queries now correct (and on v1.5.6)</pre>
+    <div>
+      <div class="field"><div class="k">Symptom</div><div class="v">Silent wrong rows; regression vs v1.5.6</div></div>
+      <div class="field"><div class="k">Root cause (PR #28071)</div><div class="v">MoveUnaryMinusRule rewrites <span class="mono">-x &gt; c</span> to <span class="mono">x &lt; -c</span>; invalid when c is NaN</div></div>
+      <div class="field"><div class="k">Found by</div><div class="v">Method C, Claude authoring arm: optimizer on/off differential</div></div>
+      <div class="field"><div class="k">Status</div><div class="v"><span class="badge b-fixed">fixed</span> PR <a href="https://github.com/duckdb/duckdb/pull/28071">#28071</a> merged 30 Oct, 1 day after filing</div></div>
+      <p class="small muted mono" style="margin:0">github.com/duckdb/duckdb/issues/28052</p>
+    </div>
+  </div>
+  <aside class="notes">Our first top bug is the NaN bug from the start of the talk. DuckDB orders NaN above every other value, including infinity. So minus d greater than NaN must be false for every row, and minus d less than NaN must be true for every row except NaN. DuckDB 2.0.0 gets both exactly backwards. With the expression rewriter switched off, and on version 1.5.6, the answers are correct, so this is a regression. The fix pull request explains the root cause: the move-unary-minus rule rewrites minus x greater than c into x less than minus c. That is fine for normal numbers, but not when c is NaN, because minus NaN is still NaN. There was already a guard for NaN column values, but not for a NaN constant. This was found by Method C's Claude authoring arm, using the optimizer on-versus-off differential. The fix was merged one day after we filed it.</aside>
+</section>
+
+<!-- 14 TOP 2 ANATOMY -->
+<section class="slide" data-title="Top bug 2: anatomy">
+  <p class="kicker">Top bug 2/5 · #28562 · anatomy of a bug, end to end</p>
+  <h2 style="margin-bottom:18px"><span class="mono" style="font-size:32px">contains(list, '')</span> is always true</h2>
+  <svg viewBox="0 0 1152 128" width="1152" height="128" style="display:block;margin-bottom:16px">
+    <defs><marker id="ar4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8f8e86"/></marker></defs>
+    <g font-size="14" fill="#c3c2b7">
+      <g class="f" data-s="1"><rect x="0" y="0" width="150" height="120" rx="8" fill="#1d1d1b" stroke="#3a3a36"/><text x="12" y="26" font-size="15" font-weight="700" fill="#f2c94c">1 rule card</text><text x="12" y="52">empty_needle_</text><text x="12" y="72">removal · score 45</text><text x="12" y="92">9 commits,</text><text x="12" y="110">2 fixes</text></g>
+      <g class="f" data-s="2"><path d="M150,60 H162" stroke="#8f8e86" stroke-width="2" marker-end="url(#ar4)"/><rect x="167" y="0" width="150" height="120" rx="8" fill="#1d1d1b" stroke="#3a3a36"/><text x="179" y="26" font-size="15" font-weight="700" fill="#f2c94c">2 hypothesis</text><text x="179" y="52">Opus: list/map/</text><text x="179" y="72">struct overloads</text><text x="179" y="92">share the name</text><text x="179" y="110">"contains"</text></g>
+      <g class="f" data-s="3"><path d="M317,60 H329" stroke="#8f8e86" stroke-width="2" marker-end="url(#ar4)"/><rect x="334" y="0" width="150" height="120" rx="8" fill="#1d1d1b" stroke="#3a3a36"/><text x="346" y="26" font-size="15" font-weight="700" fill="#f2c94c">3 judge</text><text x="346" y="52">valid 100%</text><text x="346" y="72">reach 0.627</text><text x="346" y="92">29 plan trees</text><text x="346" y="110">→ accepted</text></g>
+      <g class="f" data-s="4"><path d="M484,60 H496" stroke="#8f8e86" stroke-width="2" marker-end="url(#ar4)"/><rect x="501" y="0" width="150" height="120" rx="8" fill="#1d1d1b" stroke="#3a3a36"/><text x="513" y="26" font-size="15" font-weight="700" fill="#f2c94c">4 hit</text><text x="513" y="52">31 differences</text><text x="513" y="72">20 rows vs 8</text><text x="513" y="92">(switch on/off)</text></g>
+      <g class="f" data-s="5"><path d="M651,60 H663" stroke="#8f8e86" stroke-width="2" marker-end="url(#ar4)"/><rect x="668" y="0" width="150" height="120" rx="8" fill="#1d1d1b" stroke="#3a3a36"/><text x="680" y="26" font-size="15" font-weight="700" fill="#f2c94c">5 triage</text><text x="680" y="52">1 new, 9 dups</text><text x="680" y="72">fails on main</text><text x="680" y="92">registry: none</text><text x="680" y="110">minimized</text></g>
+      <g class="f" data-s="6"><path d="M818,60 H830" stroke="#8f8e86" stroke-width="2" marker-end="url(#ar4)"/><rect x="835" y="0" width="150" height="120" rx="8" fill="#1d1d1b" stroke="#3a3a36"/><text x="847" y="26" font-size="15" font-weight="700" fill="#f2c94c">6 filed</text><text x="847" y="52">#28562</text><text x="847" y="72">8 Nov, by a</text><text x="847" y="92">person</text></g>
+      <g class="f" data-s="7"><path d="M985,60 H997" stroke="#8f8e86" stroke-width="2" marker-end="url(#ar4)"/><rect x="1002" y="0" width="150" height="120" rx="8" fill="#1d1d1b" stroke="#3fb950"/><text x="1014" y="26" font-size="15" font-weight="700" fill="#3fb950">7 fixed</text><text x="1014" y="52">PR #28563</text><text x="1014" y="72">merged 11 Nov</text></g>
+    </g>
+  </svg>
+  <div class="cols c64" style="gap:30px">
+    <pre class="sql" style="font-size:15px;align-self:start">CREATE TABLE t(l VARCHAR[]);
+INSERT INTO t VALUES (['a','b']), (['']), (NULL), ([]);
+SELECT l, contains(l, '') FROM t;
+-- [a, b] true   expected false
+-- []     true   expected false</pre>
+    <div>
+      <div class="field"><div class="k">Root cause (PR #28563)</div><div class="v">EmptyNeedleRemovalRule checks the needle's type, not the first argument's, so the list overload folds to TRUE</div></div>
+      <div class="field"><div class="k">Status</div><div class="v"><span class="badge b-fixed">fixed</span> ~10 min in the log from target to candidate</div></div>
+    </div>
+  </div>
+  <aside class="notes">Our second top bug is also the best illustration of the whole pipeline, so I will walk it end to end. Step one, the loop picked the rule card for empty-needle-removal: nine recent commits, two of them fixes, score 45. Step two, Claude Opus read the source and wrote the hypothesis you saw earlier: the rule matches on the name contains, but list, map and struct functions share that name. Step three, the judge ran three hundred cases: every query valid, rule-level reach 0.627, 29 distinct plan trees, so it was accepted. Step four, 31 hits, where the optimized run returned 20 rows and the unoptimized run 8. Step five, triage found one new candidate, confirmed it still fails on main, and minimized it. Step six, we filed issue 28562 on the 8th of November. Step seven, a fix pull request by another contributor was merged three days later. From the target being picked to the candidate took about ten minutes in the log.</aside>
+</section>
+
+<!-- 15 TOP 3 -->
+<section class="slide" data-title="Top bug 3">
+  <p class="kicker">Top bug 3/5 · #27759 · internal error</p>
+  <h2>A trigger cascade breaks the new delim-join rewrite</h2>
+  <div class="cols c64">
+    <pre class="sql" style="align-self:start">CREATE TABLE t(a INT);
+CREATE TABLE u(a INT);
+CREATE TABLE l(x INT);
+CREATE TRIGGER b BEFORE INSERT ON u FOR EACH STATEMENT
+  INSERT INTO l VALUES (1);
+CREATE TRIGGER r AFTER INSERT ON t FOR EACH ROW
+  INSERT INTO u VALUES (NEW.a);
+
+INSERT INTO t VALUES (1);
+-- INTERNAL Error: Conflicting or cyclic
+--   column binding replacement for #[54.0]
+-- works with: SET delim_join_as_cte = false;</pre>
+    <div>
+      <div class="field"><div class="k">Symptom</div><div class="v">INTERNAL error on a valid statement; fails with every optimizer off</div></div>
+      <div class="field"><div class="k">Root cause (PR #28698)</div><div class="v">Moving a CTE above a dependent join restarted decorrelation; the left side was prepared twice</div></div>
+      <div class="field"><div class="k">Found by</div><div class="v">Method B trigger fuzzer: random triggers + DML</div></div>
+      <div class="field"><div class="k">Status</div><div class="v"><span class="badge b-fixed">fixed</span> PR <a href="https://github.com/duckdb/duckdb/pull/28698">#28698</a> merged 12 Nov; closed by Mytherin</div></div>
+    </div>
+  </div>
+  <aside class="notes">Our third top bug was our first bug overall, found by Method B's trigger fuzzer. Triggers are new in DuckDB 2.0. The fuzzer builds random trigger definitions and random sequences of inserts and deletes, and compares the final table with a plain-SQL emulation. Here, a row-level trigger on t inserts into u, and u has a statement-level BEFORE INSERT trigger. Inserting one row fails with an internal error about conflicting column bindings. It still fails with every optimizer disabled, so it is not an optimizer pass; it is the new delim-join-as-CTE rewrite, and turning that setting off makes it work. The merged fix explains the cause: when a CTE was moved above a dependent join, decorrelation restarted and prepared the left side twice. The same pull request also fixed a related silent wrong result. It was merged on the 12th of November and the issue was closed by the account Mytherin.</aside>
+</section>
+
+<!-- 16 TOP 4 -->
+<section class="slide" data-title="Top bug 4">
+  <p class="kicker">Top bug 4/5 · #27850 · internal error</p>
+  <h2>Two identical EXISTS blocks fail to bind</h2>
+  <div class="cols c64">
+    <pre class="sql" style="align-self:start;font-size:12.5px">SET delim_join_as_cte = false;
+CREATE TABLE o(k INTEGER, g INTEGER);
+CREATE TABLE f(k INTEGER, g INTEGER, w INTEGER);
+INSERT INTO o SELECT i % 5, i % 3 FROM range(20) r(i);
+INSERT INTO f SELECT i % 5, i % 3, i % 9 FROM range(2048) r(i);
+SELECT o.k, o.g, min(f.w) FROM f JOIN o ON f.k = o.k
+WHERE EXISTS (SELECT 1 FROM (SELECT k, g FROM f GROUP BY k, g
+  HAVING min(w) >= 3) s WHERE s.k = f.k AND s.g = f.g)
+GROUP BY o.k, o.g
+UNION ALL
+SELECT o.k, o.g, min(f.w) FROM f JOIN o ON f.k = o.k
+WHERE EXISTS (SELECT 1 FROM (SELECT k, g FROM f GROUP BY k, g
+  HAVING min(w) >= 3) s WHERE s.k = f.k AND s.g = f.g)
+GROUP BY o.k, o.g;
+-- INTERNAL Error: Failed to bind column reference "g"</pre>
+    <div>
+      <div class="field"><div class="k">Symptom</div><div class="v">INTERNAL error; regression vs v1.5.6; 500 rows pass, 2048 fail</div></div>
+      <div class="field"><div class="k">Root cause</div><div class="v">Not described in the fix. Disabling any one of common_subplan, unused_columns, column_lifetime, … avoids it</div></div>
+      <div class="field"><div class="k">Found by</div><div class="v">Method C LLM generator (aimed at aggregate_reuse; wrong guess)</div></div>
+      <div class="field"><div class="k">Status</div><div class="v"><span class="badge b-fixed">fixed</span> on main by <a href="https://github.com/duckdb/duckdb/pull/28144">#28144</a> (CommonSubplanOptimizer)</div></div>
+    </div>
+  </div>
+  <aside class="notes">Our fourth bug is an internal error in planning. With the older decorrelation path, delim-join-as-CTE set to false, a query that contains the same EXISTS over a grouped subquery twice, here through UNION ALL, fails with "failed to bind column reference g". Each block alone runs, version 1.5.6 runs it, and it needs a two-column correlation key and enough rows: 500 rows pass, 2048 fail. Turning off any one of five optimizers, including common subplan, avoids it. It was found by an LLM-written generator in Method C. Honestly, that generator was aimed at the aggregate-reuse optimizer, and its guess was wrong; aggregate reuse is not involved. A comment on the issue says it is fixed on main by pull request 28144, which improves the common subplan optimizer. That pull request does not describe a root cause for our case, so I will not invent one.</aside>
+</section>
+
+<!-- 17 TOP 5 -->
+<section class="slide" data-title="Top bug 5">
+  <p class="kicker">Top bug 5/5 · #28532 · internal error, database invalidated</p>
+  <h2>One cast at the range end kills the session</h2>
+  <div class="cols c64">
+    <pre class="sql" style="align-self:start;font-size:14.5px">SELECT CAST(TIMESTAMP_MS '294247-01-10 04:00:54.775'
+            AS TIMESTAMP_S);
+-- INTERNAL Error: Unrecognized type for ConvertToString INT64
+SELECT 42;
+-- FATAL Error: database has been invalidated
+
+CREATE TABLE t(x TIMESTAMP_MS);
+INSERT INTO t VALUES ('infinity');
+SELECT CAST(x AS TIMESTAMP_S) FROM t;
+-- same error, via statistics propagation</pre>
+    <div>
+      <div class="field"><div class="k">Symptom</div><div class="v">INTERNAL error instead of a conversion error; every later statement fails</div></div>
+      <div class="field"><div class="k">Root cause (PR #28539)</div><div class="v">No <span class="mono">ConvertToString</span> for <span class="mono">timestamp_ms_t</span>: building the error message throws</div></div>
+      <div class="field"><div class="k">Found by</div><div class="v">Method D session, cast-comparison generator: type-limit constants</div></div>
+      <div class="field"><div class="k">Status</div><div class="v"><span class="badge b-pr">fix PR</span> <a href="https://github.com/duckdb/duckdb/pull/28539">#28539</a> open · bot: reproduced</div></div>
+    </div>
+  </div>
+  <aside class="notes">Our fifth bug is the most severe one that is not fixed yet. Casting a millisecond timestamp at the very end of the timestamp range to a seconds timestamp should give a conversion error. Instead DuckDB raises an internal error, and the database is invalidated: every later statement, even SELECT 42, fails until you reconnect. Worse, you do not need the extreme value in your query. A column that holds only infinity has a finite statistics minimum, and statistics propagation folds the cast on that minimum, so a plain SELECT invalidates the database. The open fix explains the cause: the code that formats the error message has no string conversion for millisecond timestamps, so building the error itself throws. It was found in the interactive Method D session by a generator aimed at cast comparisons with type-limit constants. That same generator is now one of our controls, and it still re-finds this bug after every pipeline change.</aside>
+</section>
+
+<!-- 18 LESSONS -->
+<section class="slide" data-title="Lessons">
+  <p class="kicker">Lessons and limitations</p>
+  <h2>What we learned, honestly</h2>
+  <div class="cols">
+    <ul>
+      <li><b>LLMs over-report.</b> 10 of 11 early generators were trivial: measure, don't trust.</li>
+      <li><b>Model mattered.</b> Local 1.5B: 0 of 10 targets. Every LLM-found bug came from Claude.</li>
+      <li><b>Narrow can still find bugs.</b> Triage every hit, even from rejected generators.</li>
+    </ul>
+    <ul>
+      <li><b>One laptop</b>, 7.4 GB, one worker; no equal-budget baseline.</li>
+      <li><b>No coverage feedback</b> in the loop yet.</li>
+      <li><b>Yield is uneven</b>: 5 of 12 targets gave all candidates.</li>
+    </ul>
+  </div>
+  <aside class="notes">What did we learn? First, LLMs report progress they did not make. In our first unattended Method C run, ten of eleven generators that the agent described as thorough produced exactly eight queries per case and five to twelve plans; that is why the judge exists. Second, the model mattered: the local 1.5 billion parameter model reached none of ten targets, Gemini's twelve-hour round found nothing new, and every LLM-found bug came from Claude, which is a cost and reproducibility limitation. Third, narrow, deep generators fail our diversity floor but still find bugs, so we triage every hit. On limitations: everything ran on one laptop with one worker, and we have no controlled equal-budget comparison against SQLsmith or SQLancer. The loop's feedback is measured reach and errors, not line coverage. And yield is uneven: five of twelve targets produced every candidate, all rules that build new values.</aside>
+</section>
+
+<!-- 19 FUTURE + CONCLUSION -->
+<section class="slide" data-title="Conclusion">
+  <p class="kicker">Future work and conclusion</p>
+  <h2>Next: coverage feedback and more oracles</h2>
+  <div class="cols">
+    <ul>
+      <li>Coverage gate + coverage in repair prompts</li>
+      <li>Rule cards v2: statistics, filter pruning, casts, bug families</li>
+      <li>TLP, NoREC, cross-version oracles</li>
+      <li>Same core for other engines</li>
+    </ul>
+    <div class="card" style="align-self:start;border-color:var(--accent)">
+      <p style="font-size:24px;color:var(--ink);margin:0 0 16px;line-height:1.35">Directing an LLM at one rule, and measuring that it got there, found <b>12 of our 16</b> DuckDB bugs.</p>
+      <p class="small muted" style="margin:0">16 filed · 4 fixed · 9 with fix PRs · 0 rejected</p>
+    </div>
+  </div>
+  <aside class="notes">What would we do next? Our plan has four parts. First, coverage: use the coverage build we already have as a gate, and put uncovered lines of the target into the repair prompt, so the loop gets the coverage feedback it lacks today. Second, version two of rule cards, with new target sources such as statistics propagation, filter pruning and precision casts, and transfer of our own bug families like signed zero and NaN to other rules. Third, stronger oracles: TLP, NoREC, and comparing against older DuckDB versions. Fourth, the core is not specific to DuckDB, so the same judge and triage could serve another engine. To conclude: directing an LLM at one optimizer rule at a time, and measuring in the database that it actually got there, found twelve of our sixteen bugs, and four of the sixteen are already fixed upstream. Thank you; I am happy to take questions.</aside>
+</section>
+
+<!-- BACKUP B1 -->
+<section class="slide" data-title="Backup: components">
+  <p class="kicker">Backup B1 · switch named in each issue</p>
+  <h2 style="margin-bottom:14px">Where each bug lives</h2>
+  <div class="cols" style="gap:28px">
+    <table class="t">
+      <tr><th>#</th><th>Method</th><th>Switch / code in the issue</th></tr>
+      <tr><td class="n">27759</td><td>B</td><td>delim_join_as_cte (planner)</td></tr>
+      <tr><td class="n">27850</td><td>C</td><td>delim_join_as_cte=false + common_subplan…</td></tr>
+      <tr><td class="n">27904</td><td>C</td><td>likely projection pullup (fix PR title)</td></tr>
+      <tr><td class="n">28052</td><td>C</td><td>expression_rewriter · MoveUnaryMinus</td></tr>
+      <tr><td class="n">28527</td><td>D-s</td><td>expression_rewriter · DateTruncSimpl.</td></tr>
+      <tr><td class="n">28531</td><td>D-s</td><td>expression_rewriter · TimeStampComparison</td></tr>
+      <tr><td class="n">28532</td><td>D-s</td><td>statistics_propagation · CastExceptionText</td></tr>
+      <tr><td class="n">28534</td><td>D-s</td><td>expression_rewriter · DateTruncSimpl.</td></tr>
+    </table>
+    <table class="t">
+      <tr><th>#</th><th>Method</th><th>Switch / code in the issue</th></tr>
+      <tr><td class="n">28535</td><td>D-s</td><td>expression_rewriter · MoveConstants</td></tr>
+      <tr><td class="n">28536</td><td>D-l</td><td>expression_rewriter · RegexOptimization</td></tr>
+      <tr><td class="n">28541</td><td>D-l</td><td>expression_rewriter · MoveConstants</td></tr>
+      <tr><td class="n">28542</td><td>D-l</td><td>expression_rewriter · ComparisonSimpl.</td></tr>
+      <tr><td class="n">28559</td><td>D-l</td><td>top_n_window_elimination</td></tr>
+      <tr><td class="n">28562</td><td>D-l</td><td>expression_rewriter · EmptyNeedleRemoval</td></tr>
+      <tr><td class="n">28565</td><td>D-l</td><td>unused_columns · RemoveUnusedColumns</td></tr>
+      <tr><td class="n">28566</td><td>D-l</td><td>unused_columns</td></tr>
+    </table>
+  </div>
+  <p class="small muted" style="margin:10px 0 0">D-s: interactive session · D-l: unattended loop (28536 from smoke1, the rest from hunt1)</p>
+  <aside class="notes">This backup slide answers where each bug lives. For every issue I show the switch that makes the bug disappear, as stated in the issue, and the rule named there. For thirteen of the sixteen the issue names an optimizer switch: mostly the expression rewriter's rules, plus top-N window elimination, unused-column removal and statistics propagation. 27759 is in the new delim-join-as-CTE rewrite, which is planner code; 27850 needs the legacy path with that setting off, and its fix landed in the common subplan optimizer; and for 27904 the issue does not name a component, but it is likely projection pullup, because that is what the open fix pull request changes. D-s marks the five bugs from the interactive session and D-l the seven from the unattended loop.</aside>
+</section>
+
+<!-- BACKUP B2 -->
+<section class="slide" data-title="Backup: hunt1">
+  <p class="kicker">Backup B2 · unattended run hunt1</p>
+  <h2 style="margin-bottom:14px">Per-target yield: a few rules give everything</h2>
+  <table class="t" style="width:900px">
+    <tr><th>Target</th><th style="text-align:right">Rounds</th><th style="text-align:right">Accepted</th><th style="text-align:right">Reach</th><th style="text-align:right">Hits</th><th style="text-align:right">Cand.</th><th>Issues</th></tr>
+    <tr><td class="mono">remove_unused_columns</td><td class="num">4</td><td class="num">4</td><td class="num">1.00</td><td class="num">95</td><td class="num">2</td><td>28565, 28566</td></tr>
+    <tr><td class="mono">move_constants</td><td class="num">2</td><td class="num">2</td><td class="num">0.98</td><td class="num">98</td><td class="num">1</td><td>28541</td></tr>
+    <tr><td class="mono">comparison_simplification</td><td class="num">2</td><td class="num">1</td><td class="num">0.31</td><td class="num">189</td><td class="num">1</td><td>28542</td></tr>
+    <tr><td class="mono">topn_window_elimination</td><td class="num">3</td><td class="num">3</td><td class="num">0.97</td><td class="num">108</td><td class="num">4</td><td>28559</td></tr>
+    <tr><td class="mono">empty_needle_removal</td><td class="num">3</td><td class="num">2</td><td class="num">0.63</td><td class="num">31</td><td class="num">1</td><td>28562</td></tr>
+    <tr><td class="mono">in_clause_simplification_rule</td><td class="num">3</td><td class="num">1</td><td class="num">0.37</td><td class="num">60</td><td class="num">0</td><td>none</td></tr>
+    <tr><td class="mono">monotone_preimage</td><td class="num">3</td><td class="num">3</td><td class="num">0.80</td><td class="num">10</td><td class="num">0</td><td>none</td></tr>
+    <tr><td class="mono">5 other targets</td><td class="num">12</td><td class="num">7</td><td class="num">—</td><td class="num">6</td><td class="num">0</td><td>none</td></tr>
+    <tr><td><b>Total</b></td><td class="num">32</td><td class="num">23</td><td class="num"></td><td class="num">597</td><td class="num">9</td><td>6 issues</td></tr>
+  </table>
+  <p class="small muted" style="margin:12px 0 0">40 LLM calls · median valid rate 95% · 7 restarts resumed from the ledger · rejected rounds: 128 hits, 0 candidates</p>
+  <aside class="notes">If asked about efficiency: this is the unattended run per target. Forty LLM calls, thirty-two generator rounds, of which the judge accepted twenty-three, with a median valid rate of 95 percent. All nine candidates came from five targets, and all of them came from accepted rounds; rejected rounds produced 128 raw hits and no candidate. The four top-N candidates were one bug. The run was started seven times, after a machine sleep, failed LLM calls and a usage limit, and each restart resumed from the ledger without repeating a round. Rules that queries rarely reach, like the IN-clause rule, produced nothing.</aside>
+</section>
+
+<!-- BACKUP B3 -->
+<section class="slide" data-title="Backup: prompt">
+  <p class="kicker">Backup B3 · prompt template (hunt1, abridged)</p>
+  <h2 style="margin-bottom:14px">What the LLM is told</h2>
+  <pre class="code" style="font-size:12.5px;white-space:pre-wrap;flex:1">You are the creative part of a differential fuzzer for the released DuckDB 2.0.0. Write ONE generator program
+(Python) aimed at the target below. The engine runs every generated query in 5 configurations ...
+Method: 1. READ the target's source file ... 2. Form a concrete HYPOTHESIS ... 3. Generate queries that SATISFY
+the preconditions.
+Generator rules (the judge enforces these):
+* Constants: take them from the rows you inserted ... and from EDGES ... tuple of SQL literal strings at the
+  limits of that type (min, max, neighbours, NaN/inf, BC dates, infinity, precision limits).
+* Put the target pattern in varied contexts: WHERE, SELECT list, CASE, aggregate FILTER, HAVING, JOIN ... ON ...
+* Results must be deterministic: no LIMIT/OFFSET without a full ORDER BY ... window ORDER BY keys must be unique
+* Contract: a plain Python file; only `import random` ... NO class definitions ... It must define
+    META = {..., "hypothesis": "...", "preconditions": "...", "description": "..."}
+    def generate(rng): return {"setup": [...], "queries": [...]}   # 2-6 queries per case
+* Issues that are ALREADY KNOWN (do not aim at these exact shapes; neighbours of them are fine): ...
+## Target card
+# Target: `empty_needle_removal` (expression rule, src/optimizer/rule/empty_needle_removal.cpp, 123 lines)
+* switch to turn it off: SET disabled_optimizers='expression_rewriter' (judge on RULE reach)
+* churn since the cut-off: 9 commits, 2 look like fixes
+## Recent fixes (each fixed ONE reported case; look for the neighbours it did not cover) ...
+## Preconditions: every early exit (the rewrite only happens when none of these fire) ...</pre>
+  <aside class="notes">If asked what exactly the model sees: this is the real prompt of the round that found 28562, shortened. It is about nine kilobytes in full. It fixes the method, read the source, form a hypothesis, satisfy the preconditions; the generator rules that the judge enforces, including deterministic results and type-limit constants; the program contract, including the hypothesis and preconditions fields; the list of already known issues; and the rule card itself with recent fixes and early exits.</aside>
+</section>
+
+<!-- BACKUP B4 -->
+<section class="slide" data-title="Backup: hints">
+  <p class="kicker">Backup B4 · static hints executed by DuckDB's own tests</p>
+  <h2 style="margin-bottom:14px">Most hinted code is never run by the seed corpus</h2>
+  <svg viewBox="0 0 900 300" width="900" height="300" role="img" aria-label="Share of hints executed by subsystem">
+    <g font-size="16" fill="#c3c2b7">
+      <text x="0" y="34">src/optimizer</text><rect x="170" y="16" width="191" height="26" rx="4" fill="#3987e5"><title>31.92% of 3,455</title></rect><text x="371" y="35" font-family="JetBrains Mono" fill="#f0efec">31.9% of 3,455</text>
+      <text x="0" y="90">src/planner</text><rect x="170" y="72" width="172" height="26" rx="4" fill="#3987e5"><title>28.63% of 2,787</title></rect><text x="352" y="91" font-family="JetBrains Mono" fill="#f0efec">28.6% of 2,787</text>
+      <text x="0" y="146">src/execution</text><rect x="170" y="128" width="104" height="26" rx="4" fill="#3987e5"><title>17.25% of 6,871</title></rect><text x="284" y="147" font-family="JetBrains Mono" fill="#f0efec">17.3% of 6,871</text>
+      <text x="0" y="202">src/storage</text><rect x="170" y="184" width="96" height="26" rx="4" fill="#3987e5"><title>15.99% of 5,886</title></rect><text x="276" y="203" font-family="JetBrains Mono" fill="#f0efec">16.0% of 5,886</text>
+      <text x="0" y="258">src/function</text><rect x="170" y="240" width="71" height="26" rx="4" fill="#3987e5"><title>11.87% of 5,817</title></rect><text x="251" y="259" font-family="JetBrains Mono" fill="#f0efec">11.9% of 5,817</text>
+    </g>
+    <line x1="170" y1="6" x2="170" y2="280" stroke="#3a3a36"/>
+  </svg>
+  <p class="small muted" style="margin:6px 0 0">Share of hints hit, scale 0–100%. Total 24,816 hints · 19.06% hit · 751 not instrumented.</p>
+  <aside class="notes">If asked about the static analysis numbers: this shows, per subsystem, the share of hints that DuckDB's own 2,560 test scripts execute. Even in the optimizer, which is the best covered, fewer than a third of the hinted branches, constants and sinks run. Overall 19 percent are hit, which is where the 80.9 percent never-executed figure comes from. Method C fed these unexecuted hints to the LLM.</aside>
+</section>
+
+<!-- BACKUP B5 -->
+<section class="slide" data-title="Backup: judge controls">
+  <p class="kicker">Backup B5 · controls re-run after every pipeline change</p>
+  <h2 style="margin-bottom:14px">The judge and triage, checked by controls</h2>
+  <table class="t" style="width:1000px">
+    <tr><th>Control</th><th>Verdict</th><th style="text-align:right">Rule</th><th style="text-align:right">Expr</th><th style="text-align:right">Hits</th><th>Re-finds</th></tr>
+    <tr><td>cheat: names the rule, never fires it</td><td>rejected</td><td class="num">0.00</td><td class="num">0.23</td><td class="num">0</td><td>none</td></tr>
+    <tr><td>positive: date_trunc</td><td>accepted</td><td class="num">0.33</td><td class="num">0.55</td><td class="num">8</td><td>#28527</td></tr>
+    <tr><td>session generator, arithmetic</td><td>rejected (diversity)</td><td class="num">0.59</td><td class="num">0.59</td><td class="num">8</td><td>#28535</td></tr>
+    <tr><td>session generator, cast comparison</td><td>rejected (diversity)</td><td class="num">0.11</td><td class="num">0.40</td><td class="num">12</td><td>#28532</td></tr>
+    <tr><td>session generator, date_trunc edges</td><td>rejected (diversity)</td><td class="num">0.22</td><td class="num">0.56</td><td class="num">6</td><td>#28534</td></tr>
+    <tr><td>session generator, timestamp cast</td><td>rejected (diversity)</td><td class="num">0.35</td><td class="num">0.58</td><td class="num">2</td><td>#28531</td></tr>
+  </table>
+  <p class="small muted" style="margin:14px 0 0">Hard flags: skeletons &lt; max(30, 0.02n) · trees &lt; max(15, 0.03c) · reach &lt; 30% · comparable &lt; 50% · rule target without marker</p>
+  <aside class="notes">If asked how we know the judge works: these controls run after every change to the judge or triage. The cheat control is rejected on rule-level reach. The positive control is accepted and re-finds 28527. The four session generators each re-find exactly their own bug, which shows triage and the known-issue registry work end to end. They also show the judge's limit: all four are rejected by the diversity floor although each found a real bug, which is why we triage every hit. This is a control experiment, not an ablation; we have no with-versus-without-hints ablation.</aside>
+</section>
+
+<!-- BACKUP B6 -->
+<section class="slide" data-title="Backup: prior work">
+  <p class="kicker">Backup B6 · prior work (paper, related work)</p>
+  <h2 style="margin-bottom:14px">What is new versus prior work</h2>
+  <table class="t">
+    <tr><th style="width:230px">Prior work</th><th>What it does</th><th>How we differ</th></tr>
+    <tr><td class="n">SQLsmith, RAGS, Squirrel</td><td>random or coverage-guided valid SQL; broad search, crashes in hot code</td><td>one optimizer rule at a time, with proof the rule fired</td></tr>
+    <tr><td class="n">PQS, TLP, NoREC</td><td>generic logic-bug oracles for any query</td><td>simplest oracle (switch on/off); effort goes into <i>which</i> queries</td></tr>
+    <tr><td class="n">Fuzz4All</td><td>LLM as a general input generator</td><td>LLM writes generator programs that the database judges</td></tr>
+    <tr><td class="n">WhiteFox</td><td>LLM reads optimizer source, writes tests, test feedback</td><td>programs not tests · hypothesis about a built value · rule-level reach measured by the DB · targets from fix history</td></tr>
+    <tr><td class="n">AFLGo</td><td>directed greybox fuzzing by graph distance</td><td>plan change as an exact reach signal; no instrumented build</td></tr>
+  </table>
+  <aside class="notes">If asked how this differs from prior work, this table summarises our related-work section. Grammar and coverage fuzzers like SQLsmith and Squirrel search broadly and find crashes in frequently run code; we aim at one rule and verify that it fired. Logic-bug oracles like TLP and NoREC are generic; we use the simplest differential oracle and put our effort into which queries to run. Fuzz4All uses an LLM as an input generator. Our closest relative is WhiteFox, which has an LLM read compiler optimization source and write tests. We differ in four ways: the LLM writes generator programs, it must state a hypothesis about a value the rule builds, the database rather than the LLM decides whether the rule fired, and we mine targets from fix history. Unlike AFLGo, we need no graph distance and no instrumented build, because the plan change is an exact signal.</aside>
+</section>
+
+</div></div>
+<pre id="check"></pre>
+<script>
+(function(){
+  const slides=[...document.querySelectorAll('.slide')];
+  const N=slides.length, MAIN=slides.findIndex(s=>s.dataset.title.startsWith('Backup'));
+  const q=new URLSearchParams(location.search), ALL=q.has('all')||q.has('check');
+  let cur=0, step=0, notesWin=null;
+  slides.forEach((s,i)=>{
+    let f=s.querySelector('.foot'); if(!f){f=document.createElement('div');f.className='foot';f.innerHTML='<span></span><span></span>';s.appendChild(f);}
+    if(s.hasAttribute('data-nofoot')) f.style.display='none';
+    f.children[0].textContent='CS5187 · Semantic Directed Fuzzing of DuckDB';
+    f.children[1].textContent=(i<MAIN?(i+1)+' / '+MAIN:'B'+(i-MAIN+1));
+  });
+  const maxStep=i=>Math.max(0,...[...slides[i].querySelectorAll('.f')].map(e=>+e.dataset.s||1));
+  function render(){
+    slides.forEach((s,i)=>s.classList.toggle('cur',i===cur));
+    slides[cur].querySelectorAll('.f').forEach(e=>e.classList.toggle('on',ALL||(+e.dataset.s||1)<=step));
+    if(location.hash!=='#'+(cur+1)) history.replaceState(null,'','#'+(cur+1)+location.search.replace(/^/,'').slice(0,0));
+    updateNotes();
+  }
+  function go(i,st){cur=Math.max(0,Math.min(N-1,i));step=st==='end'?maxStep(cur):(st||0);render();}
+  function next(){ if(!ALL&&step<maxStep(cur)){step++;render();} else if(cur<N-1) go(cur+1,0); }
+  function prev(){ if(!ALL&&step>0){step--;render();} else if(cur>0) go(cur-1,'end'); }
+  function fit(){const d=document.getElementById('deck');const s=Math.min(innerWidth/1280,innerHeight/720);d.style.transform='scale('+s+')';}
+  function notesHTML(){
+    const s=slides[cur], n=s.querySelector('aside.notes'), nx=slides[cur+1];
+    return '<h3 style="margin:0 0 6px">'+(cur+1)+'. '+s.dataset.title+' <small style="color:#888">(step '+step+'/'+maxStep(cur)+')</small></h3>'+
+      '<p style="font-size:20px;line-height:1.5">'+(n?n.innerHTML:'')+'</p>'+
+      '<p style="color:#888">Next: '+(nx?nx.dataset.title:'end')+'</p>';
+  }
+  function updateNotes(){ if(notesWin&&!notesWin.closed){ notesWin.document.getElementById('n').innerHTML=notesHTML(); } }
+  function openNotes(){
+    notesWin=window.open('','sldf-notes','width=900,height=650');
+    if(!notesWin) return;
+    notesWin.document.write('<!doctype html><title>Speaker notes</title><body style="background:#141413;color:#f0efec;font-family:system-ui,sans-serif;padding:24px"><div id="t" style="font:600 28px monospace;color:#f2c94c">00:00</div><div id="n"></div></body>');
+    notesWin.document.close();
+    const t0=Date.now(); const tick=()=>{ if(notesWin.closed) return; const s=Math.floor((Date.now()-t0)/1000); notesWin.document.getElementById('t').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); };
+    notesWin.setInterval?notesWin.setInterval(tick,1000):setInterval(tick,1000);
+    notesWin.addEventListener('keydown',key);
+    updateNotes();
+  }
+  function key(e){
+    const k=e.key;
+    if(['ArrowRight','ArrowDown','PageDown',' ','Enter'].includes(k)){e.preventDefault();next();}
+    else if(['ArrowLeft','ArrowUp','PageUp','Backspace'].includes(k)){e.preventDefault();prev();}
+    else if(k==='Home') go(0,0); else if(k==='End') go(N-1,0);
+    else if(k==='s'||k==='S') openNotes();
+    else if(k==='f'||k==='F'){ document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen(); }
+  }
+  // SQL highlighter
+  const KW=/\b(SELECT|FROM|WHERE|INSERT|INTO|VALUES|CREATE|TABLE|TRIGGER|BEFORE|AFTER|ON|FOR|EACH|ROW|STATEMENT|SET|ORDER|BY|GROUP|HAVING|UNION|ALL|EXISTS|JOIN|LEFT|AS|AND|OR|NOT|NULL|NULLS|FIRST|CAST|INSERT|NEW)\b/g;
+  const TY=/\b(DOUBLE|INTEGER|INT|VARCHAR|TIMESTAMP_MS|TIMESTAMP_S|TIMESTAMP)\b/g;
+  function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+  function hl(line){
+    let out='',re=/(--.*$)|('(?:[^']|'')*')|(\b\d+(?:\.\d+)?\b)|([^'\-\d]+|-|\d)/g,m;
+    // simple tokeniser: comments, strings, numbers, rest
+    let i=0; const parts=[];
+    const rx=/--.*$|'(?:[^']|'')*'/g; let last=0;
+    while((m=rx.exec(line))){ parts.push(['x',line.slice(last,m.index)]); parts.push([m[0].startsWith('--')?'cm':'st',m[0]]); last=rx.lastIndex; }
+    parts.push(['x',line.slice(last)]);
+    return parts.map(([t,s])=>{
+      if(t==='cm') return '<span class="cm">'+esc(s)+'</span>';
+      if(t==='st') return '<span class="st">'+esc(s)+'</span>';
+      return esc(s).replace(KW,'<span class="kw">$1</span>').replace(TY,'<span class="ty">$1</span>').replace(/(^|[^\w#.])(\d+(?:\.\d+)?)\b/g,'$1<span class="nu">$2</span>');
+    }).join('');
+  }
+  document.querySelectorAll('pre.sql').forEach(p=>{ p.innerHTML=p.textContent.split('\n').map(hl).join('\n'); });
+  document.addEventListener('keydown',key);
+  addEventListener('resize',fit); fit();
+  const h=parseInt((location.hash||'#1').slice(1)); go(isNaN(h)?0:h-1,0);
+  if(q.has('check')){
+    const res=[];
+    slides.forEach((s,i)=>{
+      go(i,0);
+      const sr=s.getBoundingClientRect(), sc=sr.width/1280, bad=[];
+      s.querySelectorAll('*').forEach(e=>{
+        if(e.closest('aside')||e.closest('defs')) return;
+        const r=e.getBoundingClientRect(); if(!r.width&&!r.height) return;
+        if((r.right-sr.left)/sc>1281||(r.bottom-sr.top)/sc>721) bad.push(e.tagName+'.'+(e.className.baseVal??e.className)+':'+(e.textContent||'').trim().slice(0,30));
+        if((e.tagName==='PRE')&&(e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+1)) bad.push('PRE clipped:'+e.textContent.trim().slice(0,30));
+      });
+      const foot=s.querySelector('.foot').getBoundingClientRect();
+      s.querySelectorAll(':scope > *:not(.foot):not(aside)').forEach(e=>{const r=e.getBoundingClientRect(); if(r.bottom>foot.top+2 && r.height>0) bad.push('overlaps footer:'+e.tagName+'.'+e.className);});
+      res.push((i+1)+' '+s.dataset.title+': '+(bad.length?bad.slice(0,6).join(' | '):'OK'));
+    });
+    document.getElementById('check').textContent='CHECK\n'+res.join('\n');
+    go(0,0);
+  }
+})();
+</script>
+</body>
+</html>

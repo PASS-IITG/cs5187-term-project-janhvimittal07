@@ -1,0 +1,438 @@
+<!-- 1 -->
+<section class="slide" data-title="Title" data-nofoot>
+  <div style="flex:1;display:flex;flex-direction:column;justify-content:center">
+    <p class="kicker">CS5187 · Semantic Directed Fuzzing of DuckDB · walkthrough</p>
+    <h1 style="font-size:54px;max-width:1080px">Anatomy of one bug: <span class="mono" style="font-size:48px">#28562</span>, end to end</h1>
+    <p style="font-size:24px;color:var(--ink);margin:6px 0 30px">Every artifact the pipeline produced, from rule to merged fix</p>
+    <p class="muted" style="font-size:18px;margin:0">Prabhnoor · Niket · Janhvi · IIT Guwahati · November 2026</p>
+  </div>
+  <p class="small muted" style="margin:0">All excerpts are copied from the hunt1 run files (<span class="mono">results/hunt/hunt1/</span>) or re-run on DuckDB 2.0.0. "…" marks a cut.</p>
+  <aside class="notes">This short deck follows one bug, issue 28562, through every step of our pipeline, and shows the real artifact at each step: the rule's source code, the rule card, the prompt, what the LLM wrote, a generated test, the two query plans, what the judge computed from them, the triage output, the issue and the fix. Nothing here is a mock-up. Every excerpt is copied from the files of our unattended run hunt1, or re-run today on DuckDB 2.0.0 with the judge's own code.</aside>
+</section>
+
+<!-- 2 -->
+<section class="slide" data-title="The map">
+  <p class="kicker">Overview</p>
+  <h2>Thirteen steps, 10 minutes of machine time</h2>
+  <svg viewBox="0 0 1152 400" width="1152" height="400">
+    <defs><marker id="m1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8f8e86"/></marker></defs>
+    <g font-size="15" fill="#c3c2b7">
+      <g><rect x="0" y="0" width="210" height="76" rx="8" fill="#1d1d1b" stroke="#3a3a36"/><text x="14" y="28" font-weight="700" fill="#f0efec">1 · Rule source</text><text x="14" y="54">empty_needle_removal.cpp</text></g>
+      <g><rect x="235" y="0" width="210" height="76" rx="8" fill="#1d1d1b" stroke="#3a3a36"/><text x="249" y="28" font-weight="700" fill="#f0efec">2 · Rule card</text><text x="249" y="54">script · score 45</text></g>
+      <g><rect x="470" y="0" width="210" height="76" rx="8" fill="#1d1d1b" stroke="#3a3a36"/><text x="484" y="28" font-weight="700" fill="#f0efec">3 · Prompt</text><text x="484" y="54">9,352 bytes</text></g>
+      <g><rect x="705" y="0" width="210" height="76" rx="8" fill="#1d1d1b" stroke="#f2c94c"/><text x="719" y="28" font-weight="700" fill="#f0efec">4 · Hypothesis</text><text x="719" y="54">Claude Opus</text></g>
+      <g><rect x="940" y="0" width="210" height="76" rx="8" fill="#1d1d1b" stroke="#f2c94c"/><text x="954" y="28" font-weight="700" fill="#f0efec">5 · Generator</text><text x="954" y="54">137 lines of Python</text></g>
+      <g><rect x="940" y="120" width="210" height="76" rx="8" fill="#1d1d1b" stroke="#3a3a36"/><text x="954" y="148" font-weight="700" fill="#f0efec">6 · Test case</text><text x="954" y="174">setup + 3–6 queries</text></g>
+      <g><rect x="705" y="120" width="210" height="76" rx="8" fill="#1d1d1b" stroke="#3a3a36"/><text x="719" y="148" font-weight="700" fill="#f0efec">7 · Run twice</text><text x="719" y="174">rule on / off</text></g>
+      <g><rect x="470" y="120" width="210" height="76" rx="8" fill="#1d1d1b" stroke="#3a3a36"/><text x="484" y="148" font-weight="700" fill="#f0efec">8 · EXPLAIN plans</text><text x="484" y="174">FORMAT JSON</text></g>
+      <g><rect x="235" y="120" width="210" height="76" rx="8" fill="#252522" stroke="#f2c94c"/><text x="249" y="148" font-weight="700" fill="#f0efec">9 · Per-query signals</text><text x="249" y="174">tree · marker · skeleton</text></g>
+      <g><rect x="0" y="120" width="210" height="76" rx="8" fill="#252522" stroke="#f2c94c"/><text x="14" y="148" font-weight="700" fill="#f0efec">10 · Judge verdict</text><text x="14" y="174">300 cases → accepted</text></g>
+      <g><rect x="0" y="240" width="210" height="76" rx="8" fill="#1d1d1b" stroke="#3a3a36"/><text x="14" y="268" font-weight="700" fill="#f0efec">11 · Hit + triage</text><text x="14" y="294">31 hits → 1 new</text></g>
+      <g><rect x="235" y="240" width="210" height="76" rx="8" fill="#1d1d1b" stroke="#3a3a36"/><text x="249" y="268" font-weight="700" fill="#f0efec">12 · Person files</text><text x="249" y="294">issue #28562</text></g>
+      <g><rect x="470" y="240" width="210" height="76" rx="8" fill="#1d1d1b" stroke="#3fb950"/><text x="484" y="268" font-weight="700" fill="#3fb950">13 · Fixed</text><text x="484" y="294">PR #28563 merged</text></g>
+      <path d="M210,38 H229" stroke="#8f8e86" stroke-width="2" marker-end="url(#m1)"/><path d="M445,38 H464" stroke="#8f8e86" stroke-width="2" marker-end="url(#m1)"/><path d="M680,38 H699" stroke="#8f8e86" stroke-width="2" marker-end="url(#m1)"/><path d="M915,38 H934" stroke="#8f8e86" stroke-width="2" marker-end="url(#m1)"/>
+      <path d="M1045,76 V114" stroke="#8f8e86" stroke-width="2" marker-end="url(#m1)"/>
+      <path d="M940,158 H921" stroke="#8f8e86" stroke-width="2" marker-end="url(#m1)"/><path d="M705,158 H686" stroke="#8f8e86" stroke-width="2" marker-end="url(#m1)"/><path d="M470,158 H451" stroke="#8f8e86" stroke-width="2" marker-end="url(#m1)"/><path d="M235,158 H216" stroke="#8f8e86" stroke-width="2" marker-end="url(#m1)"/>
+      <path d="M105,196 V234" stroke="#8f8e86" stroke-width="2" marker-end="url(#m1)"/>
+      <path d="M210,278 H229" stroke="#8f8e86" stroke-width="2" marker-end="url(#m1)"/><path d="M445,278 H464" stroke="#8f8e86" stroke-width="2" marker-end="url(#m1)"/>
+      <text x="720" y="268" font-family="JetBrains Mono" font-size="14" fill="#8f8e86">8 Nov 20:38:12  target picked</text>
+      <text x="720" y="292" font-family="JetBrains Mono" font-size="14" fill="#8f8e86">8 Nov 20:42:04  judge: accepted, 31 hits</text>
+      <text x="720" y="316" font-family="JetBrains Mono" font-size="14" fill="#8f8e86">8 Nov 20:48:33  triage: 1 new candidate</text>
+      <text x="720" y="340" font-family="JetBrains Mono" font-size="14" fill="#8f8e86">8 Nov           issue #28562 filed</text>
+      <text x="720" y="364" font-family="JetBrains Mono" font-size="14" fill="#3fb950">11 Nov 11:21Z   fix PR #28563 merged</text>
+    </g>
+  </svg>
+  <aside class="notes">Here is the whole path on one slide. Yellow borders mark where the LLM or the judge acts. A script turns the rule's source code into a rule card, the card goes into a prompt, Claude Opus writes a hypothesis and a generator program, the generator makes test cases, each test runs twice, with the rule on and off, and the judge reads the two query plans. Over 300 cases it decides whether the generator is good. Differences go to triage, a person files the issue, and the DuckDB project merged a fix. The timestamps on the right come from the run log: ten minutes from picking the target to a confirmed candidate.</aside>
+</section>
+
+<!-- 3 -->
+<section class="slide" data-title="1 · Rule source">
+  <p class="kicker">Step 1 · the target: src/optimizer/rule/empty_needle_removal.cpp (v2.0.0, abridged)</p>
+  <h2>A shortcut: <span class="mono" style="font-size:32px">contains(x, '')</span> → TRUE</h2>
+  <div class="cols c64">
+<pre class="code" style="font-size:13px">identifier_set_t functions = {"prefix", "contains", "suffix", "||"};
+<span class="hl">// matched BY NAME</span>
+func->function = make_uniq&lt;ManyFunctionMatcher&gt;(functions);
+…
+unique_ptr&lt;Expression&gt; EmptyNeedleRemovalRule::Apply(…) {
+  auto &amp;root = bindings[0].get().Cast&lt;BoundFunctionExpression&gt;();
+  if (root.Function().GetName() == "||") { … }
+  auto &amp;prefix_expr = bindings[2].get();        // the needle
+  if (!prefix_expr.IsFoldable()) { return nullptr; }
+  Value prefix_value;
+  if (!ExpressionExecutor::TryEvaluateScalar(…, prefix_expr, prefix_value))
+    return nullptr;
+  if (prefix_value.IsNull()) { return … NULL; }
+  <span class="hl">// checks the NEEDLE type only, never children[0]</span>
+  if (prefix_value.type().InternalType() != PhysicalType::VARCHAR)
+    return nullptr;
+  auto &amp;needle_string = StringValue::Get(prefix_value);
+  // PREFIX('xyz', '') is TRUE
+  if (needle_string.empty())
+    return ExpressionRewriter::ConstantOrNull(…, children[0], TRUE);
+  return nullptr;
+}</pre>
+    <div>
+      <div class="field"><div class="k">What it does</div><div class="v">Every string contains <span class="mono">''</span>, so the call is replaced by TRUE (or NULL if x is NULL)</div></div>
+      <div class="field"><div class="k">The gap</div><div class="v">Matched by name: <span class="mono">contains</span> also exists for lists, maps, structs. Nobody checks the <b>first</b> argument's type.</div></div>
+      <div class="field"><div class="k">Switch</div><div class="v"><span class="mono">SET disabled_optimizers='expression_rewriter'</span></div></div>
+    </div>
+  </div>
+  <aside class="notes">Step one is the target itself: a 123-line rule in DuckDB's optimizer. It finds calls named prefix, contains, suffix or the concatenation operator. If the second argument, the needle, is a constant empty string, it replaces the whole call with TRUE, because every string starts with, ends with and contains the empty string. Look at the two highlighted lines. The rule matches the function by its name, and it checks that the needle is a string. It never checks that the first argument is a string. But contains also exists for lists, maps and structs. That is the bug, although at this point nobody knows it yet.</aside>
+</section>
+
+<!-- 4 -->
+<section class="slide" data-title="2 · Rule card">
+  <p class="kicker">Step 2 · rule card (built by a script from source + git history; no LLM)</p>
+  <h2>The briefing the LLM receives</h2>
+  <div class="cols c64">
+<pre class="code" style="font-size:12px;white-space:pre-wrap"># Target: `empty_needle_removal` (expression rule, …/empty_needle_removal.cpp, 123 lines)
+* switch to turn it off: SET disabled_optimizers='expression_rewriter'
+* generator target: {"optimizer": "expression_rewriter", "rule": "empty_needle_removal",
+                     "marker": ["prefix", "contains", "suffix", "replace"]}
+* churn since the cut-off: 9 commits, 2 look like fixes
+
+## Recent fixes (each fixed ONE reported case; look for the neighbours it did not cover)
+* Preserve expression result types through copies and rewrites
+* fix
+## Tests those fixes added or changed
+* test/sql/function/generic/cast_to_type_collation.test …
+
+## Preconditions: every early exit
+L58: if (!prefix_expr.IsFoldable()) { | return nullptr;
+L64: if (!ExpressionExecutor::TryEvaluateScalar(…)) { | return nullptr;
+L73: if (prefix_value.type().InternalType() != PhysicalType::VARCHAR) { | return nullptr;
+L84: return ExpressionRewriter::ConstantOrNull(…, Value::BOOLEAN(true)); …
+
+## Where it builds or converts values
+L23, L63, L109, L110: TryEvaluateScalar(…)</pre>
+    <div>
+      <div class="field"><div class="k">Score = 45</div><div class="v mono" style="font-size:15px">2·min(fixes,6) + min(commits,15)<br>+ 3·min(sites,10) + 15[rule] + 5[marker]<br><b>= 2·2 + 9 + 3·4 + 15 + 5</b></div></div>
+      <div class="field"><div class="k">Marker</div><div class="v">calls that only this rule removes; used by the judge in step 9</div></div>
+      <div class="field"><div class="k">Fix history</div><div class="v">the next bug is often next to the last fix</div></div>
+    </div>
+  </div>
+  <aside class="notes">Step two: a script, not an LLM, builds a rule card from the source file and its git history. It gives the switch that turns the rule off, the marker functions, the commits since March with the fixes among them and the tests those fixes added, every early exit, which tells you when the rewrite fires, and every place it computes a value. The card's score is 45: two fixes, nine commits, four value-building sites, plus 15 for being an expression rule and 5 for having a marker. Cards are processed in score order. Note line 73 in the preconditions: the type check on the needle is right there for the model to read.</aside>
+</section>
+
+<!-- 5 -->
+<section class="slide" data-title="3 · Prompt">
+  <p class="kicker">Step 3 · the prompt (llm/hunt_hunt1_empty_needle_removal_r1.prompt.md, 9,352 bytes)</p>
+  <h2>Method, contract, known bugs, then the card</h2>
+<pre class="code" style="font-size:12.5px;white-space:pre-wrap">You are the creative part of a differential fuzzer for the released DuckDB 2.0.0. Write ONE generator program (Python) aimed
+at the target below. The engine runs every generated query in 5 configurations (default, the target switched OFF, threads=1,
+PRAGMA enable_verification, delim_join_as_cte=false) and reports INTERNAL errors, crashes, results that differ …
+
+<span class="hl">Method:</span> 1. READ the target's source file … List the preconditions under which the rewrite fires (every early return) …
+2. Form a concrete HYPOTHESIS about what could be wrong …  3. Generate queries that SATISFY the preconditions …
+
+<span class="hl">Generator rules (the judge enforces these):</span>
+* Constants: take them from the rows you inserted … and from EDGES … SQL literal strings at the limits of that type …
+* Put the target pattern in varied contexts: WHERE, SELECT list, CASE, aggregate FILTER, HAVING, JOIN … ON, scalar subquery …
+* Results must be deterministic: no LIMIT/OFFSET without a full ORDER BY … window ORDER BY keys must be unique …
+* <span class="hl">Contract:</span> a plain Python file; only `import random` … NO class definitions … It must define
+    META = {"name": …, "target": {…}, "hypothesis": "&lt;…&gt;", "preconditions": "&lt;…&gt;", "description": "&lt;…&gt;"}
+    def generate(rng): return {"setup": ["CREATE TABLE …", "INSERT …"], "queries": ["SELECT …", …]}   # 2-6 queries per case
+* <span class="hl">Issues that are ALREADY KNOWN</span> (do not aim at these exact shapes; neighbours of them are fine):
+  - 28536: RegexOptimizationRule: an empty group (?:) at the start/end of a pattern is treated as an anchor …  (14 entries)
+## Target card   ← step 2</pre>
+  <aside class="notes">Step three is the prompt. It is about nine kilobytes and has four parts. The method tells the model to read the source first, list the conditions under which the rewrite fires, and form a concrete hypothesis before writing any query. The generator rules are the ones the judge enforces: constants from the inserted rows and from a list of type-limit literals called EDGES, varied query contexts, and deterministic results. The contract says exactly what the Python file must define, including the hypothesis and preconditions fields. Then fourteen known issues so the model does not re-find them, and finally the rule card. The model runs with read-only tools, Read, Grep and Glob, in an empty folder, so it sees DuckDB's source but none of our earlier work.</aside>
+</section>
+
+<!-- 6 -->
+<section class="slide" data-title="4 · Hypothesis">
+  <p class="kicker">Step 4 · Claude Opus reads the source, then writes META (generators/hunt_hunt1_empty_needle_removal_r1.py)</p>
+  <h2>The hypothesis predicts the bug before any query runs</h2>
+<pre class="code" style="font-size:14px;white-space:pre-wrap">META = {
+  "name": "hunt_hunt1_empty_needle_removal_r1",  "author_model": "claude-opus",
+  "target": {"optimizer": "expression_rewriter", "rule": "empty_needle_removal",
+             "marker": ["prefix", "contains", "suffix", "replace"]},
+  "hypothesis": "EmptyNeedleRemovalRule matches on the function name 'contains', but <span class="hl">ContainsFun::GetFunctions()
+     also registers the list, map and struct overloads under that name</span>. Apply() only checks that the folded second
+     argument has physical type VARCHAR and is empty, then rewrites to constant_or_null(TRUE, child0). The empty-needle
+     identity holds for substrings only: contains(varchar_list, '') must be false unless an element equals '' … <span class="hl">Expect
+     silent wrong results (TRUE instead of FALSE) when the haystack is a column</span>, so constant folding cannot compute
+     the right answer first. …",
+  "preconditions": "Function is contains/prefix/suffix/|| with two arguments or replace with three; the needle is
+     foldable, TryEvaluateScalar succeeds, and it folds to an empty VARCHAR/BLOB or to NULL; … the haystack is a
+     non-foldable column.",
+  "description": "contains() list/map/struct overloads with empty or NULL foldable needles, plus string neighbours …" }</pre>
+  <aside class="notes">Step four. Claude Opus read the rule and also looked up where contains is registered, and found that the same name has list, map and struct versions. Its hypothesis, in the yellow parts, is exactly the bug: the identity "contains empty string is true" only holds for strings, so for a list it should give false, and the rule will wrongly return true. It even says the haystack must be a column, because with a constant DuckDB would just compute the real answer. The preconditions field restates when the rule fires. The judge rejects any rule-targeted generator without these two fields.</aside>
+</section>
+
+<!-- 7 -->
+<section class="slide" data-title="5 · Generator">
+  <p class="kicker">Step 5 · the generator program (137 lines; excerpts)</p>
+  <h2>Code that writes tests aimed at the hypothesis</h2>
+  <div class="cols">
+<pre class="code" style="font-size:12px">NEEDLES = ("''", "''::VARCHAR", "lower('')", "trim('  ')",
+           "CASE WHEN 1=1 THEN '' END", "concat('', '')")
+
+def atom(rng, a):                 # one target call
+    k = rng.random(); n = rng.choice(NEEDLES)
+    if k &lt; 0.50: return "contains(%s.l, %s)" % (a, n)   <span class="hl"># LIST</span>
+    if k &lt; 0.56: return "contains(%s.l, NULL::VARCHAR)" % a
+    if k &lt; 0.68: return "contains(%s.m, %s)" % (a, n)   # MAP
+    if k &lt; 0.76: return "contains(row(%s.s, 'x'), %s)" % (a, n)  # STRUCT
+    if k &lt; 0.84: return "contains(%s.b, ''::BLOB)" % a  # BLOB[]
+    if k &lt; 0.90: return "%s(%s.s, %s)" % (
+        rng.choice(["prefix","suffix","contains"]), a, n) # string
+    …
+
+def generate(rng):
+    cols = "(id INTEGER, s VARCHAR, l VARCHAR[], m MAP(VARCHAR,
+             INTEGER), b BLOB[], g INTEGER)"
+    setup = ["CREATE TABLE t" + cols, "CREATE TABLE u" + cols]
+    setup += rows(rng, "t", 0, rng.choice([0, 3, 8, 15, 25]))
+    setup += rows(rng, "u", 1000, rng.choice([0, 2, 6, 12]))
+    return {"setup": setup,
+            "queries": [query(rng) for _ in range(rng.randint(3, 6))]}</pre>
+<pre class="code" style="font-size:12px">def query(rng):                   # one context
+    t = atom(rng, "t"); u = atom(rng, "u")
+    forms = (
+      "SELECT t.id, %s AS r FROM t ORDER BY t.id" % t,
+      "SELECT t.id FROM t WHERE %s ORDER BY t.id" % t,
+      "SELECT t.id FROM t WHERE NOT (%s) …" % t,
+      "SELECT t.id, CASE WHEN %s THEN 'y' … END …" % (t, t),
+      "SELECT t.g, count(*) FILTER (WHERE %s) …" % t,
+      "SELECT t.g, count(*) … HAVING sum(CASE WHEN %s …" % t,
+      "SELECT t.id, u.id FROM t JOIN u ON t.g = u.g AND %s …" % t,
+      <span class="hl">"SELECT t.id, u.id FROM t LEFT JOIN u
+         ON t.g = u.g AND %s ORDER BY t.id, u.id NULLS FIRST" % u,</span>
+      "SELECT t.id, (SELECT count(*) FROM u WHERE … %s) …" % u,
+      "SELECT sum((%s)::INTEGER) …, count(%s) … FROM t" % (t, t),
+      "SELECT count(*) FROM (SELECT t.id, %s AS c …) q …" % t,
+      "SELECT t.id, sum((%s)::INTEGER) OVER (ORDER BY t.id) …" % t,
+    )
+    return rng.choice(forms)</pre>
+  </div>
+  <aside class="notes">Step five is the program itself. Two functions do the work. atom builds one target call: half of the time contains on a list column, the hypothesis, and the rest maps, structs, BLOB lists and the normal string case, with six different spellings of the empty string. query puts that call into one of twelve contexts: the select list, WHERE, NOT, CASE, an aggregate FILTER, HAVING, two joins, a scalar subquery, a window and so on. generate creates two tables with list, map and BLOB columns, fills them with 0 to 25 rows, including empty tables, and returns three to six queries. One LLM call gave this program, and the program gives as many tests as we like.</aside>
+</section>
+
+<!-- 8 -->
+<section class="slide" data-title="6 · Test case">
+  <p class="kicker">Step 6 · one test case generate(rng) produced (case 100001; first hit in hits.jsonl)</p>
+  <h2>Two small tables and the query that hit</h2>
+<pre class="sql" style="font-size:13px">CREATE TABLE t(id INTEGER, s VARCHAR, l VARCHAR[], m MAP(VARCHAR, INTEGER), b BLOB[], g INTEGER);
+CREATE TABLE u(id INTEGER, s VARCHAR, l VARCHAR[], m MAP(VARCHAR, INTEGER), b BLOB[], g INTEGER);
+INSERT INTO t VALUES (0, ('nan')::VARCHAR, [('_')::VARCHAR, ('İ')::VARCHAR, ('x y')::VARCHAR, ('')::VARCHAR, ('_')::VARCHAR],
+                      MAP {'abc': 8, 'a': 3, ' ': 1}, ['\x00'::BLOB, '\xFF\x01'::BLOB], 1);
+-- … 7 more rows into t, 12 rows into u (lists with and without '', NULLs, edge strings)
+
+SELECT t.id, u.id FROM t LEFT JOIN u ON t.g = u.g AND contains(u.l, '') ORDER BY t.id, u.id NULLS FIRST;</pre>
+  <div class="cols" style="margin-top:18px">
+    <div class="field"><div class="k">Why this query is a good test</div><div class="v">The target call sits in a <b>join condition</b> on a <b>column</b>, so it decides which rows of <span class="mono">u</span> match</div></div>
+    <div class="field"><div class="k">Deterministic</div><div class="v">Full <span class="mono">ORDER BY</span> on unique keys: on/off results are comparable row by row</div></div>
+  </div>
+  <aside class="notes">Step six: one concrete test case from that program. It creates the two tables, inserts eight rows into t and twelve into u, with lists that do and do not contain the empty string, NULLs, and unusual strings from the EDGES list, then runs a query. This is the query that produced the first hit: a left join where contains of u's list with the empty string is part of the join condition. That is a strong test, because the result of contains decides which rows match. And it is fully ordered, so the two runs can be compared exactly.</aside>
+</section>
+
+<!-- 9 -->
+<section class="slide" data-title="7 · Run twice">
+  <p class="kicker">Step 7 · the same case, two configurations (re-run on DuckDB 2.0.0)</p>
+  <h2>Rule on: 20 rows. Rule off: 8 rows.</h2>
+  <div class="cols">
+    <div>
+      <h3>Default (rule on)</h3>
+<pre class="code" style="font-size:15px">20 rows
+(0, 1002)
+(0, 1005)
+(0, 1006)
+(0, 1010)
+…</pre>
+    </div>
+    <div>
+      <h3><span class="mono" style="font-size:17px">SET disabled_optimizers='expression_rewriter'</span></h3>
+<pre class="code" style="font-size:15px">8 rows
+(0, 1011)
+(1, 1001)
+(2, NULL)
+(3, 1011)
+…</pre>
+    </div>
+  </div>
+  <p style="font-size:20px;margin-top:22px">Same data, same query, different answers: <b>one side is wrong</b>. Step 8 shows why.</p>
+  <aside class="notes">Step seven. The engine runs every query in five configurations; the one that matters here is default versus the target switched off. Re-running this exact case today on DuckDB 2.0.0 gives the same as the logged hit: twenty rows with the rule on, eight with it off. Same data, same query, so one of them is wrong. With the rule on, as the next slide shows, the condition became true for every row of u whose list is not NULL, so more rows of u match than should.</aside>
+</section>
+
+<!-- 10 -->
+<section class="slide" data-title="8 · EXPLAIN">
+  <p class="kicker">Step 8 · EXPLAIN (FORMAT JSON), both configurations, as operator trees (re-run on 2.0.0)</p>
+  <h2>Same operators, one changed filter</h2>
+  <div class="cols">
+<pre class="code" style="font-size:13px">-- rule ON
+PROJECTION
+└ ORDER_BY  [id ASC, id ASC]
+  └ PROJECTION
+    └ HASH_JOIN  LEFT  g = g
+      ├ SEQ_SCAN t  [g, id]
+      └ SEQ_SCAN u  [g, id]
+          Filters: <span class="hl">(l IS NOT NULL)</span></pre>
+<pre class="code" style="font-size:13px">-- rule OFF
+PROJECTION
+└ ORDER_BY  [id ASC, id ASC]
+  └ PROJECTION
+    └ HASH_JOIN  LEFT  g = g
+      ├ SEQ_SCAN t  [g, id]
+      └ SEQ_SCAN u  [g, id]
+          Filters: <span class="hl">contains(l, '')</span></pre>
+  </div>
+  <p style="font-size:19px;margin-top:20px">The rule turned <span class="mono">contains(l, '')</span> into <span class="mono">constant_or_null(TRUE, l)</span>, which DuckDB shows as <span class="mono">l IS NOT NULL</span> (the join filter on <span class="mono">u</span> sits in its scan in both plans).</p>
+  <aside class="notes">Step eight: the query plans, which is what the judge actually reads. These are the real EXPLAIN FORMAT JSON outputs, drawn as trees. Both plans have the same six operators: a projection, an order by, a projection, a left hash join on g, and two table scans. The only difference is the filter on the scan of u. With the rule off it is contains of l and the empty string. With the rule on it is l IS NOT NULL. That is the rule's rewrite, constant-or-null of TRUE, and it is exactly where the wrong answer comes from: any non-NULL list passes.</aside>
+</section>
+
+<!-- 11 -->
+<section class="slide" data-title="9 · Per-query signals">
+  <p class="kicker">Step 9 · what the judge computes for this one query (judge code: plan_info, marker_count, skeleton)</p>
+  <h2>Tree, expressions, marker, skeleton</h2>
+  <table class="t">
+    <tr><th style="width:190px">Signal</th><th>Rule on</th><th>Rule off</th><th style="width:220px">Meaning</th></tr>
+    <tr><td class="n">operator tree</td><td class="mono" style="font-size:12px">(PROJECTION[ORDER_BY[PROJECTION[HASH_JOIN[SEQ_SCAN,SEQ_SCAN]]]])</td><td class="mono" style="font-size:12px">same</td><td>tree reach: <b>no</b></td></tr>
+    <tr><td class="n">expressions</td><td class="mono" style="font-size:13px">… Filters: (l IS NOT NULL) …</td><td class="mono" style="font-size:13px">… Filters: contains(l, '') …</td><td>expression reach: yes</td></tr>
+    <tr><td class="n">marker calls on a column</td><td class="num" style="text-align:left">0</td><td class="num" style="text-align:left">1</td><td><b>rule reach: yes</b> (0 &lt; 1)</td></tr>
+    <tr><td class="n">result</td><td>20 rows</td><td>8 rows</td><td><b>hit</b>: config_diff</td></tr>
+  </table>
+<pre class="code" style="font-size:13.5px;margin-top:16px">skeleton:  select i from i left join i on i = i and contains ( i , S ) order by i nulls first ;
+           (names → i, strings → S, numbers → N; counts how many truly different queries a generator writes)</pre>
+  <aside class="notes">Step nine is the judge's view of this one query. The operator tree, the names of the operators and their nesting, is identical, so tree reach is no. That is normal for an expression rule, and the judge even printed a warning saying so. The expression signature differs. But the decisive signal is the marker count: the judge counts calls of contains, prefix, suffix or replace whose argument is a real column. One with the rule off, zero with it on, so the rule really fired: rule-level reach is yes. The results differ, so it is a hit. Finally the skeleton, the query with names, strings and numbers removed, is used to count how many genuinely different queries the generator writes.</aside>
+</section>
+
+<!-- 12 -->
+<section class="slide" data-title="10 · Judge verdict">
+  <p class="kicker">Step 10 · the same signals over all 300 cases (gens/…_r1/feedback.md, RUN_LOG 20:42:04)</p>
+  <h2>Accepted: valid 100%, rule reach 62.7%, 31 hits</h2>
+  <div class="cols c64">
+<pre class="code" style="font-size:12.5px;white-space:pre-wrap"># Feedback for generator `hunt_hunt1_empty_needle_removal_r1` (engine-measured)
+**Quality: ok**
+* (warning) 100% of queries are valid: a real generator hits some binder errors …
+* (warning) most reaching queries change only expressions, not operators
+  (fine for expression-level optimizers, check the examples)
+* distinct query templates: 259; queries per case: {3: 78, 4: 71, 5: 74, 6: 77}
+* cases generated 300, ran 300, setup valid 300
+* queries 1350, valid 1350 (valid rate 100.0%)
+* rule reach 62.7% of valid queries: the marker function(s) … are rewritten away
+  (generic expression change: 84.8%, which does NOT count); 29 distinct operator trees
+* findings: 31 unique {'config_diff': 31}
+## Queries that REACHED the target (keep producing shapes like these) …
+## Valid queries that did NOT reach the target …
+  SELECT t.id FROM t WHERE contains(t.b, ''::BLOB) ORDER BY t.id</pre>
+    <table class="t">
+      <tr><th>Hard flag</th><th>Here</th></tr>
+      <tr><td>reach &lt; 30%</td><td class="num">62.7% ✓</td></tr>
+      <tr><td>skeletons &lt; max(30, 2%)</td><td class="num">259 ✓</td></tr>
+      <tr><td>trees &lt; max(15, 3% of cases)</td><td class="num">29 ✓</td></tr>
+      <tr><td>comparable &lt; 50%</td><td class="num">100% ✓</td></tr>
+      <tr><td>rule without marker</td><td class="num">has 4 ✓</td></tr>
+    </table>
+  </div>
+  <aside class="notes">Step ten. The judge adds up those per-query signals over all three hundred cases. 1,350 queries, all valid. Rule-level reach 62.7 percent; note that the generic "some expression changed" number, 84.8, is shown but explicitly does not count. 259 distinct query templates and 29 distinct operator trees. None of the five hard flags on the right fires, so the generator is accepted, with 31 unique hits. If it had failed, this exact file, with the reached and missed example queries, would have become the next prompt. Here it passed in round one.</aside>
+</section>
+
+<!-- 13 -->
+<section class="slide" data-title="11 · Triage">
+  <p class="kicker">Step 11 · automatic triage (RUN_LOG 20:48:33, CANDIDATES.md)</p>
+  <h2>31 hits → 1 new candidate, minimized</h2>
+  <div class="cols c46">
+    <ol style="font-size:18px;padding-left:1.2em;margin:0;color:var(--ink2)">
+      <li style="font-size:18px"><b>Verify</b>: replay alone, fresh process</li>
+      <li style="font-size:18px"><b>Dedup</b>: 9 more triaged hits are the same bug</li>
+      <li style="font-size:18px"><b>Registry</b>: compare with known issues</li>
+      <li style="font-size:18px"><b>Minimize</b>: drop statements and rows, keep verdict</li>
+      <li style="font-size:18px"><b>Main</b>: still fails on the dev build?</li>
+      <li style="font-size:18px"><b>Search</b> GitHub by rule and function</li>
+    </ol>
+<pre class="code" style="font-size:12px;white-space:pre-wrap">triage {'candidate_new': 1, 'duplicate_in_run': 9}
+
+## candidate_new - empty_needle_removal - hunt_hunt1_empty_needle_removal_r1
+* verdict: wrong_result (probably wrong side: default)
+* signature: wrong_result [SET disabled_optimizers='expression_rewriter';]
+             default 20 rows vs 8 rows
+* main nightly: {'status': 'fails', 'version': 'v2.1.0-dev91267 b3a34f5d69'}
+* registry: no match
+* upstream search (['empty needle removal', 'contains']):
+  * issue #8932 (closed): Fix description in empty_needle_removal.hpp …
+## Minimized reproducer
+CREATE TABLE t(…); CREATE TABLE u(…);
+INSERT INTO t VALUES (6, '', ['İ','é','','İ'], …, 3);
+INSERT INTO u VALUES (1008, 'a', ['a','%',' ','abc',NULL], …, 3);
+SELECT t.id, u.id FROM t LEFT JOIN u ON t.g = u.g AND contains(u.l, '') …
+
+A human must still confirm which side is right … Nothing has been filed.</pre>
+  </div>
+  <aside class="notes">Step eleven: triage, which runs without a person. It replays the hit alone in a fresh process to make sure it is real. It groups hits with the same signature: nine of them were this same bug. It compares against our registry of known issues: no match. It minimizes the script, keeping the verdict, down to one row in each table. It runs the minimized script on the newest development build, where it still fails. And it searches GitHub for the rule and function names, finding nothing related. The output ends by saying a human must still decide. Six minutes after the judge, this candidate was waiting.</aside>
+</section>
+
+<!-- 14 -->
+<section class="slide" data-title="12 · Person files">
+  <p class="kicker">Step 12 · a person reads the rule, picks the right side, reduces further, files</p>
+  <h2>Issue #28562, 8 November</h2>
+  <div class="cols c64">
+<pre class="sql" style="font-size:14.5px">CREATE TABLE t(l VARCHAR[]);
+INSERT INTO t VALUES (['a','b']), (['']), (NULL), ([]);
+
+SELECT l, contains(l, '') FROM t;
+-- [a, b]  true    expected false
+-- ['']    true
+-- NULL    NULL
+-- []      true    expected false
+
+SET disabled_optimizers = 'expression_rewriter';
+SELECT l, contains(l, '') FROM t;
+-- false, true, NULL, false   (correct)</pre>
+    <div>
+      <div class="field"><div class="k">Which side is wrong</div><div class="v">The optimized one: the list <span class="mono">['a','b']</span> holds no <span class="mono">''</span></div></div>
+      <div class="field"><div class="k">Cause named in the issue</div><div class="v"><span class="mono">EmptyNeedleRemovalRule</span> matches <span class="mono">contains</span> by name; checks the needle, not the first argument</div></div>
+      <div class="field"><div class="k">Also checked</div><div class="v"><span class="mono">list_contains(l, '')</span> is correct; also seen with a struct</div></div>
+    </div>
+  </div>
+  <aside class="notes">Step twelve is the human step. You read the rule's code and decided the optimized side is wrong, since a list with only a and b does not contain an empty string. You reduced the reproducer further, to one table with four rows that shows every case: a list without the empty string, a list with it, NULL, and an empty list. The issue names the rule and the missing check, and notes that list_contains gives the right answer and that a struct shows the same problem. It was filed on the 8th of November, labelled reproduced by DuckDB's bot.</aside>
+</section>
+
+<!-- 15 -->
+<section class="slide" data-title="13 · Fixed">
+  <p class="kicker">Step 13 · fix PR #28563 (zaidrain06), merged 11 Nov 2026</p>
+  <h2>Four lines: check the first argument</h2>
+  <div class="cols c64">
+<pre class="code" style="font-size:12.5px">--- a/src/optimizer/rule/empty_needle_removal.cpp
++++ b/src/optimizer/rule/empty_needle_removal.cpp
+@@ -50,6 +50,10 @@ EmptyNeedleRemovalRule::Apply(…)
+   if (root.Function().GetName() == "||") {
+     return TryRemoveEmptyStringConcat(GetContext(), root);
+   }
+<span class="add">+  auto &amp;input_expr = bindings[1].get();
++  if (input_expr.GetReturnType().InternalType() != PhysicalType::VARCHAR) {
++    return nullptr;
++  }</span>
+   auto &amp;prefix_expr = bindings[2].get();
+
++# issue #28562: contains(list_column, '') should not be folded to TRUE
++query I
++SELECT contains(l, '') FROM list_empty_needle_t;
++----
++false  true  true  false  NULL</pre>
+    <div>
+      <div class="field"><div class="k">Root cause (PR text)</div><div class="v">"only checks … the needle type, but does not verify the type of the first argument"</div></div>
+      <div class="field"><div class="k">= the hypothesis from step 4</div><div class="v">written before a single query ran</div></div>
+      <div class="field"><div class="k">Status</div><div class="v"><span class="badge b-fixed">fixed</span> issue closed by the account Mytherin</div></div>
+    </div>
+  </div>
+  <aside class="notes">Step thirteen: the fix. Another contributor opened pull request 28563, and it was merged on the 11th of November, three days after we filed. The fix is four lines: before applying the shortcut, check that the first argument is a string, and otherwise leave the call alone. The pull request also adds our case as a regression test. Its root-cause sentence, that the rule checks the needle type but not the type of the first argument, is the same as the hypothesis Claude Opus wrote in step four, before a single query was run.</aside>
+</section>
+
+<!-- 16 -->
+<section class="slide" data-title="Summary">
+  <p class="kicker">Summary</p>
+  <h2>Who did what</h2>
+  <table class="t">
+    <tr><th style="width:150px">Actor</th><th>Steps</th><th>Output</th></tr>
+    <tr><td class="n">Script</td><td>rule card</td><td>preconditions, value sites, fix history, marker, score 45</td></tr>
+    <tr><td class="n" style="color:var(--accent)">LLM (1 call)</td><td>hypothesis + generator</td><td>137-line program; bug predicted in META</td></tr>
+    <tr><td class="n">DuckDB</td><td>run on/off, EXPLAIN</td><td>1,350 queries, 2 plans each</td></tr>
+    <tr><td class="n" style="color:var(--accent)">Judge</td><td>tree, marker, skeleton, flags</td><td>valid 100%, rule reach 62.7% → accepted, 31 hits</td></tr>
+    <tr><td class="n">Triage</td><td>verify, dedup, registry, minimize, main, search</td><td>1 new candidate, 10 min after target pick</td></tr>
+    <tr><td class="n">Person</td><td>pick side, reduce, file</td><td>#28562</td></tr>
+    <tr><td class="n" style="color:var(--ok)">Upstream</td><td>fix</td><td>PR #28563 merged in 3 days</td></tr>
+  </table>
+  <p style="font-size:20px;margin-top:22px">The LLM made <b>one</b> call. Everything after it was measured by the database, not claimed by the model.</p>
+  <aside class="notes">To summarise who did what. A script built the rule card. The LLM made one call, which produced the hypothesis and the generator. DuckDB ran 1,350 queries twice and produced the plans. The judge turned the plans into measurements and accepted the generator. Triage reduced 31 hits to one new, minimized candidate, ten minutes after the target was picked. A person confirmed it and filed it, and the DuckDB project fixed it in three days. The key point is the last line: after that one LLM call, every claim was measured by the database, not taken from the model.</aside>
+</section>

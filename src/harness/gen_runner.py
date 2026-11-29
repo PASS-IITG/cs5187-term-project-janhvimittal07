@@ -49,17 +49,22 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import devcheck  # noqa: E402
+import engines  # noqa: E402
 import runner  # noqa: E402
 
 WORK = runner.WORK
-OUT = WORK / "results" / "targeted" / "gens"
+# DuckDB keeps its historical output folder; every other engine gets its own tree (SLDF_ENGINE, see engines/__init__.py)
+OUT = WORK / "results" / "targeted" / "gens" if engines.current_name() == "duckdb" else WORK / "results" / engines.current_name() / "gens"
 
 _VOCAB: set[str] | None = None
+ORACLE_STATS: dict[str, int] = {}          # TLP / NoREC checks run by the executor child (engines that support them)
 
 
 def sql_vocab() -> set[str]:
     """SQL keywords + function names of the target build: everything else in a query is an identifier / alias."""
     global _VOCAB
+    if engines.current_name() != "duckdb":
+        return engines.get().vocab()
     if _VOCAB is None:
         code = ("import duckdb;c=duckdb.connect();"
                 "print(' '.join([r[0] for r in c.execute('select keyword_name from duckdb_keywords()').fetchall()] + "
@@ -167,11 +172,19 @@ for seed in req["seeds"]:
         signal.alarm(5)
         case = env["generate"](random.Random(seed))
         signal.alarm(0)
-        setup = [str(s) for s in case.get("setup", [])][:80]
+        setup = [str(s) for s in case.get("setup", [])]
+        if len(setup) > 200:          # never cut silently: a dropped INSERT made every self-check "fail" (2026-11-22)
+            raise ValueError(f"setup has {len(setup)} statements (max 200): merge statements, e.g. one ALTER TABLE with several ADD COLUMN")
         qs = []
-        for q in case.get("queries", [])[:40]:
+        raw = case.get("queries", [])
+        if len(raw) > 40:             # limits reject with a message; they never trim (a trimmed input looks valid and is not)
+            raise ValueError(f"{len(raw)} queries in one case (max 40): split the work across cases")
+        for q in raw:
             qs.append(q if isinstance(q, dict) else {"sql": str(q)})
-        out.append({"seed": seed, "setup": setup, "queries": [{"sql": str(q["sql"])[:6000], "unordered": bool(q.get("unordered", False)),
+        for q in qs:
+            if len(str(q["sql"])) > 20000:
+                raise ValueError(f"a query of {len(str(q['sql']))} characters (max 20000): build smaller queries")
+        out.append({"seed": seed, "setup": setup, "queries": [{"sql": str(q["sql"]), "unordered": bool(q.get("unordered", False)),
                                                                "expect_empty": bool(q.get("expect_empty", False))} for q in qs]})
     except Exception as e:
         out.append({"seed": seed, "error": type(e).__name__ + ": " + str(e)[:120]})
@@ -181,7 +194,11 @@ print(json.dumps({"meta": env.get("META"), "cases": out}))
 
 def generate_cases(src: str, seeds: list[int]) -> dict:
     import edge_values
-    p = subprocess.run([sys.executable, "-I", "-c", GEN_CHILD], input=json.dumps({"src": src, "seeds": seeds, "builtins": SAFE_BUILTINS, "edges": edge_values.EDGES,
+    edges = edge_values.EDGES
+    if engines.current_name() != "duckdb":
+        from engines import pg_edges                      # the only other engine so far
+        edges = pg_edges.EDGES
+    p = subprocess.run([sys.executable, "-I", "-c", GEN_CHILD], input=json.dumps({"src": src, "seeds": seeds, "builtins": SAFE_BUILTINS, "edges": edges,
                                                                                "imports": sorted(ALLOWED_IMPORTS)}),
                        capture_output=True, text=True, timeout=900, cwd=str(WORK / "work-scratch") if (WORK / "work-scratch").exists() else None)
     if p.returncode != 0 or not p.stdout.strip():
@@ -244,6 +261,82 @@ def marker_count(raw, markers):
 def strip_comments(sql):
     return re.sub(r"--[^\n]*|/\*.*?\*/", " ", sql, flags=re.S)
 
+ORC = {}
+if d.get("oracles_src"):
+    exec(compile(d["oracles_src"], "oracles.py", "exec"), ORC)
+import random as _random
+STATS = {}
+MAX_ROWS = 20000
+class TooLarge(Exception):
+    """A result too big to compare (holding it whole in Python once OOM-killed a hunt)."""
+def fetch_capped(con, sql):
+    con.execute(sql)
+    rows = con.fetchmany(MAX_ROWS + 1)
+    if len(rows) > MAX_ROWS:
+        raise TooLarge(f"result has more than {MAX_ROWS} rows; keep results small (add a selective WHERE or aggregate)")
+    return rows
+
+def o_rows(con, sql):
+    try:
+        return "ok", sorted(repr(norm(r)) for r in fetch_capped(con, sql))
+    except Exception as e:
+        return classify(e), type(e).__name__ + ": " + " ".join(str(e).split("\n\nStack Trace")[0].split())[:200]
+
+def o_catalog(con):
+    cat, samples = {}, {}
+    try:
+        for t, c, ty in con.execute("SELECT table_name, column_name, data_type FROM duckdb_columns() WHERE schema_name = 'main' "
+                                    "AND database_name = current_database() ORDER BY table_name, column_index").fetchall()[:60]:
+            if any(k in ty for k in ("[]", "STRUCT", "MAP", "UNION", "VARIANT", "BLOB", "BIT", "JSON")): continue
+            cat.setdefault(t.lower(), []).append((c, ty))
+            samples[(t.lower(), c)] = [r[0] for r in con.execute(f'SELECT DISTINCT CAST("{c}" AS VARCHAR) FROM "{t}" LIMIT 6').fetchall()]
+    except Exception:
+        pass
+    return cat, samples
+
+def o_findings(con, q, seed, cat, samples):
+    rng = _random.Random(seed)
+    out, checks = [], []
+    try:
+        cur = con.execute(q)
+        types = [str(c[1]) for c in cur.description]
+        n = len(types)
+        trows = con.execute(f"SELECT CAST(COLUMNS(*) AS VARCHAR) FROM ({q.strip().rstrip(';')}) AS s({', '.join(f'c{i}' for i in range(n))}) LIMIT 50").fetchall()
+        checks += ORC["tlp_wrap"](q, types, trows, rng, "duckdb")
+    except Exception:
+        pass
+    rt = ORC["roundtrip"](q, "duckdb") if "roundtrip" in ORC else None
+    if rt is not None and (rt.strip() == q.strip().rstrip(";").strip() or o_rows(con, rt) == o_rows(con, q)):
+        try:
+            checks += ORC["tlp_where"](q, cat, samples, rng, "duckdb")
+            checks += ORC["norec"](q, "duckdb")
+        except Exception:
+            pass
+    else:                                          # sqlglot's rendering changes the rows: its rebuilt variants are not trusted
+        STATS["render_mismatch_skipped"] = STATS.get("render_mismatch_skipped", 0) + 1
+    for c in checks:
+        sqls = [c["whole"]] + c["parts"] if "parts" in c else [c["opt"], c["ref"]]
+        res = [o_rows(con, x) for x in sqls]
+        key = c["oracle"] + (":ok" if all(st == "ok" for st, _ in res) else ":variant_error")
+        STATS[key] = STATS.get(key, 0) + 1
+        bad = [(st, v) for st, v in res if st in ("internal", "fatal")]
+        if bad:
+            out.append({"kind": bad[0][0], "config": c["oracle"], "detail": str(bad[0][1])[:200], "queries": sqls}); continue
+        if any(st != "ok" for st, _ in res): continue
+        if "parts" in c:
+            union = sorted(sum((v for _, v in res[1:]), []))
+            if union != res[0][1]:
+                out.append({"kind": "tlp_diff", "config": c["oracle"], "queries": sqls,
+                            "detail": "%s p=%s: whole %d rows, partitions %d rows; e.g. %s" % (c["oracle"], c["p"][:120], len(res[0][1]), len(union),
+                                       (sorted(set(res[0][1]) ^ set(union)) or [""])[:2])})
+        else:
+            a = res[0][1][0].strip("()',") if res[0][1] else "0"
+            b = res[1][1][0].strip("()',") if res[1][1] else "0"
+            b = "0" if b in ("None", "") else b
+            if a != b:
+                out.append({"kind": "norec_diff", "config": "norec", "queries": sqls, "detail": "norec p=%s: count %s vs sum(case) %s" % (c["p"][:120], a, b)})
+    return out
+
 def run_config(case, pre):
     con = duckdb.connect(":memory:")
     for s in ["SET max_execution_time=20000", "SET memory_limit='1GB'", "SET threads=2", "SET enable_external_access=false"] + pre:
@@ -256,7 +349,7 @@ def run_config(case, pre):
     res = []
     for q in case["queries"]:
         try:
-            rows = sorted((repr(norm(r)) for r in con.execute(q["sql"]).fetchall()))
+            rows = sorted((repr(norm(r)) for r in fetch_capped(con, q["sql"])))
             res.append(("ok", rows))
         except Exception as e:
             k = classify(e)
@@ -281,6 +374,7 @@ for case in d["cases"]:
         print(json.dumps({"case": case["seed"], "valid_setup": False}), flush=True); continue
     base = runs["default"][1]
     con = runs["default"][0]
+    n_oracle, o_cat = 0, None
     out = {"case": case["seed"], "valid_setup": True, "queries": []}
     for i, q in enumerate(case["queries"]):
         st, val = base[i]
@@ -306,6 +400,8 @@ for case in d["cases"]:
             # self-check query (e.g. compressed copy EXCEPT ALL uncompressed copy): any row is a wrong result
             if q.get("expect_empty") and s2 == "ok" and v2:
                 findings.append({"kind": "self_check", "config": name, "detail": "%d rows, expected none: %s" % (len(v2), v2[:2])})
+            if q.get("expect_empty") and s2 == "err" and "TooLarge" in str(v2):     # > MAX_ROWS rows where none were expected
+                findings.append({"kind": "self_check", "config": name, "detail": "more than %d rows, expected none" % MAX_ROWS})
         bare = re.sub(r"\bnulls\s+(first|last)\b", " ", strip_comments(q["sql"]), flags=re.I)   # NULLS FIRST/LAST is deterministic; only first()/last() aggregates are not          # words inside comments must not switch the comparison off; the "unordered" flag is ignored (rows are compared as sorted lists anyway)
         comparable = not NONDET.search(bare) and not (LIMITY.search(bare) and "order by" not in bare.lower())
         info["comparable"] = bool(comparable and st == "ok")
@@ -323,9 +419,15 @@ for case in d["cases"]:
             s2, v2 = runs["switch_off"][1][i]
             if s2 == "ok":
                 findings.append({"kind": "error_diff", "config": "switch_off", "detail": "default %s | switch_off ok %d rows" % (str(val)[:100], len(v2))})
+        if ORC and comparable and st == "ok" and n_oracle < 3:
+            n_oracle += 1
+            if o_cat is None:
+                o_cat = o_catalog(con)
+            findings += o_findings(con, q["sql"], case["seed"] * 100 + i, *o_cat)
         info["findings"] = findings
         out["queries"].append(info)
     print(json.dumps(out), flush=True)
+print(json.dumps({"oracle_stats": STATS}), flush=True)
 print(json.dumps({"done": True}), flush=True)
 '''
 
@@ -353,6 +455,8 @@ def quality_verdict(*, nq: int, nvalid: int, templates: int, shapes: int, cases:
 
 
 def switch_statement(target: dict) -> str:
+    if engines.current_name() != "duckdb":
+        return engines.get().switch(target)
     if target.get("optimizer"):
         return f"SET disabled_optimizers='{target['optimizer']}'"
     if target.get("setting") == "delim_join_as_cte":
@@ -369,7 +473,12 @@ def execute(cases: list[dict], switch: str, timeout: float = 900.0, markers: lis
     todo = [c for c in cases if "error" not in c]
     while todo:
         try:
-            p = subprocess.run([str(devcheck.DEV_PY), "-I", "-c", EXEC_CHILD], input=json.dumps({"cases": todo, "switch": switch, "markers": markers or []}),
+            eng = engines.get()
+            payload = {"cases": todo, "switch": switch, "markers": markers or []}
+            payload = eng.notes["child_input"](payload) if "child_input" in eng.notes else payload
+            if eng.name == "duckdb" and os.environ.get("SLDF_ORACLES") == "1":
+                payload["oracles_src"] = (HERE / "oracles.py").read_text()
+            p = subprocess.run([str(eng.python), "-I", "-c", eng.exec_child], input=json.dumps(payload),
                                capture_output=True, text=True, timeout=timeout)
             out, rc, hung = p.stdout, p.returncode, False
         except subprocess.TimeoutExpired as e:
@@ -383,6 +492,8 @@ def execute(cases: list[dict], switch: str, timeout: float = 900.0, markers: lis
                 continue
             if "at" in o:
                 last = o["at"]
+            elif "oracle_stats" in o:
+                ORACLE_STATS.update({k: ORACLE_STATS.get(k, 0) + v for k, v in o["oracle_stats"].items()})
             elif "done" in o:
                 done = True
             elif "case" in o:
@@ -414,6 +525,7 @@ def run_generator(path: Path, n: int, seed: int, out_dir: Path | None = None, qu
     ok_cases = [c for c in cases if "error" not in c and c["queries"]]
     rule = target.get("rule")
     markers = [m for m in (target.get("marker") or []) if isinstance(m, str) and re.fullmatch(r"[A-Za-z_]\w*", m)] if rule else []
+    ORACLE_STATS.clear()
     results, problems = execute(ok_cases, sw, markers=markers)
     by_seed = {c["seed"]: c for c in ok_cases}
     out_dir = out_dir or OUT / name
@@ -428,7 +540,7 @@ def run_generator(path: Path, n: int, seed: int, out_dir: Path | None = None, qu
     examples = {"reach": [], "miss": []}
     for r in results:
         if not r.get("valid_setup"):
-            errs["(setup failed)"] += 1
+            errs["(setup failed) " + re.sub(r"\d+", "N", str(r.get("setup_error", "")))[:150]] += 1
             continue
         case = by_seed[r["case"]]
         per_case[len(case["queries"])] += 1
@@ -454,7 +566,11 @@ def run_generator(path: Path, n: int, seed: int, out_dir: Path | None = None, qu
                 errs[re.sub(r"\d+", "N", str(info["msg"]))[:110]] += 1
             for f in info["findings"]:
                 script = ";\n".join(case["setup"]) + ";\n" + sql.rstrip(";") + ";\n"
-                if f["config"] == "verify":
+                if f.get("queries"):                     # TLP / NoREC: the variant queries ARE the reproducer
+                    script = ";\n".join(case["setup"]) + ";\n" + ";\n".join(x.rstrip(";") for x in f["queries"]) + ";\n"
+                elif engines.current_name() != "duckdb":
+                    script = engines.get().prefix(f["config"], sw) + script
+                elif f["config"] == "verify":
                     script = "PRAGMA enable_verification;\n" + script
                 elif f["config"] == "nocte":
                     script = "SET delim_join_as_cte=false;\n" + script
@@ -466,9 +582,16 @@ def run_generator(path: Path, n: int, seed: int, out_dir: Path | None = None, qu
                              "script": script, "gen": name})
     for pr in problems:
         hits.append({"kind": pr["kind"], "id": f"{name}:{pr['seed']}", "config": "worker", "detail": pr["detail"], "script": "", "gen": name})
-    uniq = {}
+    # one hit per (kind, configuration, query SHAPE): keying on the first 80 characters of the message merged different
+    # queries whose messages start alike ("3 rows, expected none: ...") and hid all but one of them
+    uniq, seen_n = {}, Counter()
     for h in hits:
-        uniq.setdefault((h["kind"], h["config"], re.sub(r"\d+", "N", h["detail"])[:80]), h)
+        last = h["script"].rstrip().rstrip(";").split(";\n")[-1] if h["script"] else h["detail"]
+        key = (h["kind"], h["config"], skeleton(last)[:300])
+        seen_n[key] += 1
+        uniq.setdefault(key, h)
+    for key, h in uniq.items():
+        h["occurrences"] = seen_n[key]
     (out_dir / "hits.jsonl").write_text("".join(json.dumps(h) + "\n" for h in uniq.values()))
     shapes = len(sigs)
     flags, warns = quality_verdict(nq=nq, nvalid=nvalid, templates=len(templates), shapes=shapes, cases=len(results),
@@ -477,6 +600,15 @@ def run_generator(path: Path, n: int, seed: int, out_dir: Path | None = None, qu
     comparable_rate = ncomparable / nvalid if nvalid else 0.0
     if len(per_case) == 1 and nq >= 200:
         warns.append(f"every case has exactly {next(iter(per_case))} queries (fine only if the queries themselves vary structurally)")
+    if not sw and ORACLE_STATS is not None and os.environ.get("SLDF_ORACLES", "1" if engines.current_name() != "duckdb" else "0") == "1":
+        nchk = sum(v for k, v in ORACLE_STATS.items() if k.endswith(":ok"))
+        kinds = {k.split(":")[0].replace("tlp_where_own", "tlp_where") for k, v in ORACLE_STATS.items() if k.endswith(":ok") and v}
+        if len(results) >= 100 and nchk < 0.5 * len(results):
+            flags.append(f"no optimizer switch, so TLP / NoREC are the only test, but only {nchk} oracle checks ran for {len(results)} "
+                         "cases (need >= 0.5 per case): put plain SELECT ... FROM ... WHERE queries (no LIMIT, row_number(), random(), "
+                         "string_agg/array_agg) first in each case")
+        elif len(results) >= 100 and len(kinds) < 2:
+            warns.append(f"only the {', '.join(kinds) or 'no'} oracle ran: plain SELECT ... WHERE <predicate> queries also get tlp_where and NoREC")
     if sw and nreach and nreach_tree / nreach < 0.3:
         warns.append("most reaching queries change only expressions, not operators (fine for expression-level optimizers, check the examples)")
     if rule and not (meta.get("hypothesis") and meta.get("preconditions")):
@@ -498,7 +630,7 @@ def run_generator(path: Path, n: int, seed: int, out_dir: Path | None = None, qu
         "reach_rate": round((nrule if rule else nreach) / nvalid, 3) if (nvalid and sw) else None,
         "expr_reach_rate": round(nreach / nvalid, 3) if (nvalid and sw) else None, "rule": rule, "markers": markers,
         "distinct_plan_signatures": len(sigs), "hits_total": len(hits), "hits_unique": len(uniq),
-        "hit_kinds": dict(Counter(h["kind"] for h in uniq.values())), "worker_problems": problems[:3],
+        "hit_kinds": dict(Counter(h["kind"] for h in uniq.values())), "worker_problems": problems[:3], "oracle_stats": dict(ORACLE_STATS),
         "top_errors": errs.most_common(6), "examples": examples, "has_switch": bool(sw), "seed": seed,
         "finished": time.strftime("%Y-%m-%d %H:%M:%S"), "devcheck": devcheck.version(),
     }
@@ -517,6 +649,9 @@ def feedback_text(m: dict) -> str:
          f"* distinct query templates: {m['distinct_templates']}; queries per case: {m['queries_per_case']}", ""
          f"* cases generated {m['n_cases']}, ran {m['cases_run']}, setup valid {m['setup_ok']}",
          f"* queries {m['queries']}, valid {m['valid_queries']} (**valid rate {m['valid_rate']:.1%}**)"]
+    if m.get("oracle_stats"):
+        L.append("* semantic oracles run (TLP / NoREC checks; ':variant_error' = a variant raised an ordinary error, no verdict): "
+                 + ", ".join(f"{k} {v}" for k, v in sorted(m["oracle_stats"].items())))
     if m["has_switch"] and m.get("rule"):
         L.append(f"* **rule reach {(m['reach_rate'] or 0):.1%}** of valid queries: the marker function(s) {m.get('markers')} of rule `{m['rule']}` are rewritten away "
                  f"when the rewriter is on (generic expression change: {m.get('expr_reach_rate') or 0:.1%}, which does NOT count); "
@@ -580,6 +715,16 @@ def main() -> None:
         sys.exit(2)
     print((Path(m["out_dir"]) / "feedback.md").read_text())
     print(f"hits: {m['hits_unique']} unique -> {m['out_dir']}/hits.jsonl")
+
+
+
+def _duckdb_prefix(config: str, sw: str) -> str:
+    return {"verify": "PRAGMA enable_verification;\n", "nocte": "SET delim_join_as_cte=false;\n", "threads1": "SET threads=1;\n",
+            "switch_off": (sw + ";\n") if sw else ""}.get(config, "")
+
+
+DUCKDB = engines.Engine(name="duckdb", python=str(devcheck.DEV_PY), exec_child=EXEC_CHILD, switch=switch_statement,
+                        prefix=_duckdb_prefix, vocab=sql_vocab)
 
 
 if __name__ == "__main__":

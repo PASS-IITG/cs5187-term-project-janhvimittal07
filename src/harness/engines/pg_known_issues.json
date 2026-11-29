@@ -1,0 +1,4 @@
+[
+ {"issue": "vgen-notnull (known, already found)", "title": "NOT NULL virtual generated col on partitioned parent + partition with other expression: planner trusts NOT NULL. Do not target"},
+ {"issue": "bug #19924 (fixed 9b5d4e3331)", "title": "'unrecognized node type' in create_plan_recurse: Gather keeps a pfree'd partial path (parallel plans)"}
+]

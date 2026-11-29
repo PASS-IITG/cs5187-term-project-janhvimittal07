@@ -1,0 +1,428 @@
+{
+ "targets": {
+  "clauses": {
+   "rounds": 3,
+   "status": "retired",
+   "best": "hunt_pg3_clauses_r3",
+   "found": 28,
+   "llm_failures": 0,
+   "last_feedback": "# Feedback for generator `hunt_pg3_clauses_r3` (engine-measured, seed 1, DuckDB 2.0.0)\n\n**Quality: ok**\n* (warning) 100% of queries are valid: a real generator hits some binder errors on unusual shapes\n* distinct query templates: 1346; queries per case: {4: 93, 5: 116, 6: 91}\n* cases generated 300, ran 300, setup valid 300\n* queries 1498, valid 1498 (**valid rate 100.0%**)\n* semantic oracles run (TLP / NoREC checks; ':variant_error' = a variant raised an ordinary error, no verdict): norec:ok 797, tlp_where:ok 547, tlp_where_own:ok 547, tlp_wrap:ok 900\n* no target switch for this feature, so reach cannot be measured; 705 distinct operator trees\n* findings: 11 unique {'norec_diff': 11}\n\n## Next round\nRaise reach rate and plan-shape variety; add NULLs / empty tables / duplicates / nesting; keep valid rate high. Do not game these numbers: a generator whose queries are trivially valid but never reach the target is useless.\n\n\n## Triage of its hits\n* candidate_new: norec_diff norec_diff@norec: select sum ( case when not row ( i , N ) is null then N else N end ) from i join i on i = i\n* candidate_new: norec_diff norec_diff@norec: select sum ( case when not row ( i , cast ( N as int ) is null then N else N end ) from i left join i \n* candidate_new: norec_diff norec_diff@norec: select sum ( case when ( not row ( i ) is null and not least ( i , N ) is null ) and ( not ( i > - N )\n* candidate_new: norec_diff norec_diff@norec: select sum ( case when ( not array [ i ] is null and not row ( i ) is null ) or not i in ( select i fr\n* candidate_new: norec_diff norec_diff@norec: select sum ( case when ( s . i is not distinct from null and not row ( i , cast ( - N ) as int ) is nu\n* candidate_new: norec_diff norec_diff@norec: select sum ( case when ( not row ( i , cast ( - N ) as int ) is null and not least ( i , N ) is null )\n* candidate_new: norec_diff norec_diff@norec: select sum ( case when not row ( i ) is null then N else N end ) from i left join lateral i ( i ) as i\n* candidate_new: norec_diff norec_diff@norec: select sum ( case when not row ( i , N ) is null then N else N end ) from i left join ( select i as i \n* candidate_new: norec_diff norec_diff@norec: select sum ( case when ( not ( i ) in ( select i from i as i ) or ( not row ( i ) is null or greatest \n* candidate_new: norec_diff norec_diff@norec: select sum ( case when not row ( i , N ) is null then N else N end ) from i left join lateral i ( i ) \n(rediscovery = a known issue; low_priority = the optimizer only hides an error; artifact/nondeterministic = your queries were not deterministic or not equivalent - fix that first.) Move to a different hypothesis if the hits are all known.",
+   "scaled": true
+  },
+  "plancat": {
+   "rounds": 3,
+   "status": "retired",
+   "best": "hunt_pg3_plancat_r2",
+   "found": 6,
+   "llm_failures": 0,
+   "last_feedback": "# Feedback for generator `hunt_pg3_plancat_r3` (engine-measured, seed 1, DuckDB 2.0.0)\n\n**Quality: LOW DIVERSITY - NOT A REAL TEST**\n* only 0 distinct valid-query skeletons for 0 valid queries (need >= 30)\n* no optimizer switch, so TLP / NoREC are the only test, but only 0 oracle checks ran for 300 cases (need >= 0.5 per case): put plain SELECT ... FROM ... WHERE queries (no LIMIT, row_number(), random(), string_agg/array_agg) first in each case\n* distinct query templates: 0; queries per case: {}\n* cases generated 300, ran 300, setup valid 0\n* queries 0, valid 0 (**valid rate 0.0%**)\n* no target switch for this feature, so reach cannot be measured; 0 distinct operator trees\n* findings: 0 unique \n\n## Most common SQL errors (make the generator avoid or deliberately keep them)\n* x300: (setup failed) UniqueViolation[N]: could not create unique index \"t_b_nnd\" DETAIL: Key (b)=(null) is duplicated.\n\n## Next round\nRaise reach rate and plan-shape variety; add NULLs / empty tables / duplicates / nesting; keep valid rate high. Do not game these numbers: a generator whose queries are trivially valid but never reach the target is useless.\n",
+   "scaled": true
+  },
+  "subselect": {
+   "rounds": 3,
+   "status": "retired",
+   "best": "hunt_pg3_subselect_r3",
+   "found": 0,
+   "llm_failures": 0,
+   "last_feedback": "# Feedback for generator `hunt_pg3_subselect_r3` (engine-measured, seed 1, DuckDB 2.0.0)\n\n**Quality: ok**\n* distinct query templates: 1173; queries per case: {3: 75, 4: 75, 5: 75, 6: 75}\n* cases generated 300, ran 300, setup valid 300\n* queries 1350, valid 1233 (**valid rate 91.3%**)\n* semantic oracles run (TLP / NoREC checks; ':variant_error' = a variant raised an ordinary error, no verdict): norec:ok 471, norec:variant_error 2, tlp_where:ok 289, tlp_where:variant_error 1, tlp_where_own:ok 253, tlp_wrap:ok 863\n* no target switch for this feature, so reach cannot be measured; 895 distinct operator trees\n* findings: 0 unique \n\n## Most common SQL errors (make the generator avoid or deliberately keep them)\n* x17: UndefinedTable[NPN]: missing FROM-clause entry for table \"ta\" LINE N: ...id FROM ta LEFT JOIN tb ON ta.x = tb.\n* x8: UndefinedTable[NPN]: missing FROM-clause entry for table \"ta\" LINE N: ...ECT N FROM tc JOIN tb ON tb.v = tc.k \n* x7: QueryCanceled[N]: canceling statement due to statement timeout\n* x6: UndefinedTable[NPN]: missing FROM-clause entry for table \"ta\" LINE N: ..., q.v) NOT IN (SELECT sb.v, sb.id FRO\n* x4: UndefinedTable[NPN]: missing FROM-clause entry for table \"ta\" LINE N: ...v FROM tc sc LEFT JOIN tb sb ON sb.v \n* x4: UndefinedTable[NPN]: missing FROM-clause entry for table \"ta\" LINE N: ... FROM tb sb WHERE sb.w IS NOT NULL)) \n\n## Next round\nRaise reach rate and plan-shape variety; add NULLs / empty tables / duplicates / nesting; keep valid rate high. Do not game these numbers: a generator whose queries are trivially valid but never reach the target is useless.\n",
+   "scaled": true
+  },
+  "relnode": {
+   "rounds": 3,
+   "status": "retired",
+   "best": "hunt_pg3_relnode_r3",
+   "found": 0,
+   "llm_failures": 0,
+   "last_feedback": "# Feedback for generator `hunt_pg3_relnode_r3` (engine-measured, seed 1, DuckDB 2.0.0)\n\n**Quality: ok**\n* (warning) every case has exactly 5 queries (fine only if the queries themselves vary structurally)\n* distinct query templates: 572; queries per case: {5: 266}\n* cases generated 300, ran 300, setup valid 266\n* queries 1330, valid 1212 (**valid rate 91.1%**)\n* semantic oracles run (TLP / NoREC checks; ':variant_error' = a variant raised an ordinary error, no verdict): norec:ok 441, tlp_where:ok 3, tlp_where_own:ok 3, tlp_wrap:ok 755\n* no target switch for this feature, so reach cannot be measured; 171 distinct operator trees\n* findings: 0 unique \n\n## Most common SQL errors (make the generator avoid or deliberately keep them)\n* x114: NumericValueOutOfRange[N]: integer out of range\n* x34: (setup failed) NotNullViolation[N]: null value in column \"k\" of relation \"d\" violates not-null constraint DETAIL: Failing row contains (null, null, null, null, null,\n* x2: SyntaxError[N]: syntax error at or near \"GROUP\" LINE N: ...v IS DISTINCT FROM d.w JOIN e ON e.g = f.g WHERE GR\n* x2: SyntaxError[N]: syntax error at or near \"GROUP\" LINE N: ....k = d.k AND f.g = d.g JOIN e ON e.g = f.g WHERE GR\n\n## Next round\nRaise reach rate and plan-shape variety; add NULLs / empty tables / duplicates / nesting; keep valid rate high. Do not game these numbers: a generator whose queries are trivially valid but never reach the target is useless.\n",
+   "scaled": true
+  },
+  "prepjointree": {
+   "rounds": 3,
+   "status": "retired",
+   "best": "hunt_pg3_prepjointree_r3",
+   "found": 0,
+   "llm_failures": 0,
+   "last_feedback": "# Feedback for generator `hunt_pg3_prepjointree_r3` (engine-measured, seed 1, DuckDB 2.0.0)\n\n**Quality: ok**\n* distinct query templates: 1657; queries per case: {5: 139, 6: 161}\n* cases generated 300, ran 300, setup valid 300\n* queries 1661, valid 1657 (**valid rate 99.8%**)\n* semantic oracles run (TLP / NoREC checks; ':variant_error' = a variant raised an ordinary error, no verdict): norec:ok 835, norec:variant_error 5, tlp_where:ok 650, tlp_where_own:ok 808, tlp_where_own:variant_error 6, tlp_wrap:ok 866\n* no target switch for this feature, so reach cannot be measured; 1369 distinct operator trees\n* findings: 0 unique \n\n## Most common SQL errors (make the generator avoid or deliberately keep them)\n* x4: FeatureNotSupported[NAN]: FULL JOIN is only supported with merge-joinable or hash-joinable join conditions\n\n## Next round\nRaise reach rate and plan-shape variety; add NULLs / empty tables / duplicates / nesting; keep valid rate high. Do not game these numbers: a generator whose queries are trivially valid but never reach the target is useless.\n",
+   "scaled": true
+  },
+  "equivclass": {
+   "rounds": 3,
+   "status": "retired",
+   "best": "hunt_pg3_equivclass_r3",
+   "found": 0,
+   "llm_failures": 0,
+   "last_feedback": "# Feedback for generator `hunt_pg3_equivclass_r3` (engine-measured, seed 1, DuckDB 2.0.0)\n\n**Quality: ok**\n* (warning) 100% of queries are valid: a real generator hits some binder errors on unusual shapes\n* distinct query templates: 1617; queries per case: {5: 145, 6: 152}\n* cases generated 300, ran 300, setup valid 297\n* queries 1637, valid 1637 (**valid rate 100.0%**)\n* semantic oracles run (TLP / NoREC checks; ':variant_error' = a variant raised an ordinary error, no verdict): norec:ok 891, tlp_wrap:ok 891\n* no target switch for this feature, so reach cannot be measured; 1381 distinct operator trees\n* findings: 0 unique \n\n## Most common SQL errors (make the generator avoid or deliberately keep them)\n* x3: (setup failed) FeatureNotSupported[NAN]: UNIQUE constraint on partitioned table must include all partitioning columns DETAIL: UNIQUE constraint on table \"dm_pN\" lack\n\n## Next round\nRaise reach rate and plan-shape variety; add NULLs / empty tables / duplicates / nesting; keep valid rate high. Do not game these numbers: a generator whose queries are trivially valid but never reach the target is useless.\n",
+   "scaled": true
+  },
+  "prepunion": {
+   "rounds": 3,
+   "status": "retired",
+   "best": "hunt_pg3_prepunion_r3",
+   "found": 5,
+   "llm_failures": 0,
+   "last_feedback": "# Feedback for generator `hunt_pg3_prepunion_r3` (engine-measured, seed 1, DuckDB 2.0.0)\n\n**Quality: ok**\n* distinct query templates: 1430; queries per case: {5: 147, 6: 153}\n* cases generated 300, ran 300, setup valid 300\n* queries 1653, valid 1507 (**valid rate 91.2%**)\n* semantic oracles run (TLP / NoREC checks; ':variant_error' = a variant raised an ordinary error, no verdict): norec:ok 337, norec:variant_error 34, tlp_where:ok 111, tlp_where_own:ok 339, tlp_wrap:ok 653\n* no target switch for this feature, so reach cannot be measured; 1236 distinct operator trees\n* findings: 0 unique \n\n## Most common SQL errors (make the generator avoid or deliberately keep them)\n* x144: GroupingError[N]: column \"x.a\" must appear in the GROUP BY clause or be used in an aggregate function LINE N: \n* x1: SyntaxError[N]: syntax error at or near \"EN\" LINE N: ...N) EXCEPT (SELECT N AS a, max(CASE WHEN x.a > N THEN x\n* x1: SyntaxError[N]: syntax error at end of input LINE N: ... (x.b) COLLATE \"C\" AS b FROM tN x WHERE x.c IS NULL AN\n\n## Next round\nRaise reach rate and plan-shape variety; add NULLs / empty tables / duplicates / nesting; keep valid rate high. Do not game these numbers: a generator whose queries are trivially valid but never reach the target is useless.\n",
+   "scaled": true
+  },
+  "predtest": {
+   "rounds": 0,
+   "status": "deferred",
+   "best": null,
+   "found": 0,
+   "llm_failures": 1
+  }
+ },
+ "llm_calls": 25,
+ "candidates": [
+  {
+   "target": "clauses",
+   "generator": "hunt_pg3_clauses_r2",
+   "cls": "candidate_new",
+   "kind": "norec_diff",
+   "signature": "norec_diff@norec: select sum ( case when not row ( i ) is null then N else N end ) from i full join i on i = i",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "clauses",
+   "generator": "hunt_pg3_clauses_r2",
+   "cls": "candidate_new",
+   "kind": "norec_diff",
+   "signature": "norec_diff@norec: select sum ( case when not i in ( select i from i where not ( i ) is null ) then N else N end ) from i as i",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "clauses",
+   "generator": "hunt_pg3_clauses_r2",
+   "cls": "candidate_new",
+   "kind": "norec_diff",
+   "signature": "norec_diff@norec: select sum ( case when not row ( s . i ) is null then N else N end ) from i left join lateral ( select i from i where i = i ) as s on true",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "clauses",
+   "generator": "hunt_pg3_clauses_r2",
+   "cls": "candidate_new",
+   "kind": "norec_diff",
+   "signature": "norec_diff@norec: select sum ( case when not ( i ) is null then N else N end ) from ( i join i using ( i ) as i right join i on i = i",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "clauses",
+   "generator": "hunt_pg3_clauses_r2",
+   "cls": "candidate_new",
+   "kind": "norec_diff",
+   "signature": "norec_diff@norec: select sum ( case when not row ( i ) is null then N else N end ) from i left join i using ( i )",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "clauses",
+   "generator": "hunt_pg3_clauses_r2",
+   "cls": "candidate_new",
+   "kind": "norec_diff",
+   "signature": "norec_diff@norec: select sum ( case when not row ( i ) is null then N else N end ) from i left join i on i = i",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "clauses",
+   "generator": "hunt_pg3_clauses_r2",
+   "cls": "candidate_new",
+   "kind": "norec_diff",
+   "signature": "norec_diff@norec: select sum ( case when not row ( i ) is null then N else N end ) from ( i join i using ( i ) as i right join i on i = i",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "clauses",
+   "generator": "hunt_pg3_clauses_r2",
+   "cls": "candidate_new",
+   "kind": "norec_diff",
+   "signature": "norec_diff@norec: select sum ( case when not ( i ) is null then N else N end ) from i left join i on i = i",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "clauses",
+   "generator": "hunt_pg3_clauses_r3",
+   "cls": "candidate_new",
+   "kind": "norec_diff",
+   "signature": "norec_diff@norec: select sum ( case when not row ( i , N ) is null then N else N end ) from i join i on i = i",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "clauses",
+   "generator": "hunt_pg3_clauses_r3",
+   "cls": "candidate_new",
+   "kind": "norec_diff",
+   "signature": "norec_diff@norec: select sum ( case when not row ( i , cast ( N as int ) is null then N else N end ) from i left join i on i = i",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "clauses",
+   "generator": "hunt_pg3_clauses_r3",
+   "cls": "candidate_new",
+   "kind": "norec_diff",
+   "signature": "norec_diff@norec: select sum ( case when ( not row ( i ) is null and not least ( i , N ) is null ) and ( not ( i > - N ) is true or not i in ( N , N ) then N else N end ) from i ",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "clauses",
+   "generator": "hunt_pg3_clauses_r3",
+   "cls": "candidate_new",
+   "kind": "norec_diff",
+   "signature": "norec_diff@norec: select sum ( case when ( not array [ i ] is null and not row ( i ) is null ) or not i in ( select i from i as i where i is distinct from N ) then N else N end )",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "clauses",
+   "generator": "hunt_pg3_clauses_r3",
+   "cls": "candidate_new",
+   "kind": "norec_diff",
+   "signature": "norec_diff@norec: select sum ( case when ( s . i is not distinct from null and not row ( i , cast ( - N ) as int ) is null ) or ( not s . i is null or coalesce ( i ) is null ) th",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "clauses",
+   "generator": "hunt_pg3_clauses_r3",
+   "cls": "candidate_new",
+   "kind": "norec_diff",
+   "signature": "norec_diff@norec: select sum ( case when ( not row ( i , cast ( - N ) as int ) is null and not least ( i , N ) is null ) and i is null ) then N else N end ) from i left join i on",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "clauses",
+   "generator": "hunt_pg3_clauses_r3",
+   "cls": "candidate_new",
+   "kind": "norec_diff",
+   "signature": "norec_diff@norec: select sum ( case when not row ( i ) is null then N else N end ) from i left join lateral i ( i ) as i on true",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "clauses",
+   "generator": "hunt_pg3_clauses_r3",
+   "cls": "candidate_new",
+   "kind": "norec_diff",
+   "signature": "norec_diff@norec: select sum ( case when not row ( i , N ) is null then N else N end ) from i left join ( select i as i , coalesce ( i , N ) as i is null as i from i where i > - ",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "clauses",
+   "generator": "hunt_pg3_clauses_r3",
+   "cls": "candidate_new",
+   "kind": "norec_diff",
+   "signature": "norec_diff@norec: select sum ( case when ( not ( i ) in ( select i from i as i ) or ( not row ( i ) is null or greatest ( i ) is null ) then N else N end ) from i left join i on ",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "clauses",
+   "generator": "hunt_pg3_clauses_r3",
+   "cls": "candidate_new",
+   "kind": "norec_diff",
+   "signature": "norec_diff@norec: select sum ( case when not row ( i , N ) is null then N else N end ) from i left join lateral i ( i ) as i on true",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "clauses",
+   "generator": "hunt_pg3_clauses_r3_scale",
+   "cls": "candidate_new",
+   "kind": "norec_diff",
+   "signature": "norec_diff@norec: select sum ( case when not ( exists ( select N from i as i where i = i and i is null ) and not row ( i ) is null ) then N else N end ) from i left join lateral ",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "clauses",
+   "generator": "hunt_pg3_clauses_r3_scale",
+   "cls": "candidate_new",
+   "kind": "norec_diff",
+   "signature": "norec_diff@norec: select sum ( case when ( not exists ( select N from i as i where i = i ) and not row ( i , N ) is null ) then N else N end ) from i left join ( select i as i , ",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "clauses",
+   "generator": "hunt_pg3_clauses_r3_scale",
+   "cls": "candidate_new",
+   "kind": "norec_diff",
+   "signature": "norec_diff@norec: select sum ( case when not ( not row ( s . i , N ) is null ) then N else N end ) from i left join ( select i as i , coalesce ( i , N ) as i is null as i from i ",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "clauses",
+   "generator": "hunt_pg3_clauses_r3_scale",
+   "cls": "candidate_new",
+   "kind": "norec_diff",
+   "signature": "norec_diff@norec: select sum ( case when not row ( i , N ) is null then N else N end ) from i",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "clauses",
+   "generator": "hunt_pg3_clauses_r3_scale",
+   "cls": "candidate_new",
+   "kind": "norec_diff",
+   "signature": "norec_diff@norec: select sum ( case when ( not row ( i ) is null and not ( i is null ) then N else N end ) from i",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "clauses",
+   "generator": "hunt_pg3_clauses_r3_scale",
+   "cls": "candidate_new",
+   "kind": "norec_diff",
+   "signature": "norec_diff@norec: select sum ( case when ( not i in ( select i from i as i where i > N group by i ) and not row ( i ) is null ) then N else N end ) from i full join i on i = i an",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "clauses",
+   "generator": "hunt_pg3_clauses_r3_scale",
+   "cls": "candidate_new",
+   "kind": "norec_diff",
+   "signature": "norec_diff@norec: select sum ( case when ( i > N or not i in ( select greatest ( i ) from i as i ) and not row ( i , N ) is null ) then N else N end ) from i left join i on i = i",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "clauses",
+   "generator": "hunt_pg3_clauses_r3_scale",
+   "cls": "candidate_new",
+   "kind": "norec_diff",
+   "signature": "norec_diff@norec: select sum ( case when not row ( i ) is null then N else N end ) from i full join i on i = i and i > N",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "clauses",
+   "generator": "hunt_pg3_clauses_r3_scale",
+   "cls": "candidate_new",
+   "kind": "norec_diff",
+   "signature": "norec_diff@norec: select sum ( case when ( not row ( i ) is null and ( not ( i like S ) is true and i is distinct from cast ( N as decimal ) then N else N end ) from i left join ",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "clauses",
+   "generator": "hunt_pg3_clauses_r3_scale",
+   "cls": "candidate_new",
+   "kind": "norec_diff",
+   "signature": "norec_diff@norec: select sum ( case when ( coalesce ( i , - N ) = - N and ( not least ( i , cast ( N as int ) is null and not row ( i ) is null ) then N else N end ) from i left ",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "plancat",
+   "generator": "hunt_pg3_plancat_r1",
+   "cls": "candidate_new",
+   "kind": "self_check",
+   "signature": "self_check@default: ( select i from i where i is null and i in ( N , N ) except all ( with i as materialized ( select i from i ) select i from i where i is null and i in ( N , N ) ",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "plancat",
+   "generator": "hunt_pg3_plancat_r1",
+   "cls": "candidate_new",
+   "kind": "self_check",
+   "signature": "self_check@parallel: ( select i from i where i is null and i in ( N , N ) except all ( with i as materialized ( select i from i ) select i from i where i is null and i in ( N , N ) ",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "plancat",
+   "generator": "hunt_pg3_plancat_r1",
+   "cls": "candidate_new",
+   "kind": "tlp_diff",
+   "signature": "tlp_diff@tlp_where_own: select i from i as i where ( i is null and i in ( N , N ) is null",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "plancat",
+   "generator": "hunt_pg3_plancat_r1",
+   "cls": "candidate_new",
+   "kind": "norec_diff",
+   "signature": "norec_diff@norec: select sum ( case when i is null and i in ( N , N ) then N else N end ) from i as i",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "plancat",
+   "generator": "hunt_pg3_plancat_r1",
+   "cls": "candidate_new",
+   "kind": "self_check",
+   "signature": "self_check@default: ( select i from i where i is null ) except all ( with i as materialized ( select i from i ) select i from i where i is null ) union all ( with i as materialized",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "plancat",
+   "generator": "hunt_pg3_plancat_r1",
+   "cls": "candidate_new",
+   "kind": "self_check",
+   "signature": "self_check@parallel: ( select i from i where i is null ) except all ( with i as materialized ( select i from i ) select i from i where i is null ) union all ( with i as materialized",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "prepunion",
+   "generator": "hunt_pg3_prepunion_r1",
+   "cls": "candidate_new",
+   "kind": "self_check",
+   "signature": "self_check@default: ( select ( i ) : numeric as i , ( i ) : text ) collate \" i \" as i from ( select ( i % N ) as i , null : text as i from i where false ) except all ( select i as ",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "prepunion",
+   "generator": "hunt_pg3_prepunion_r1",
+   "cls": "candidate_new",
+   "kind": "self_check",
+   "signature": "self_check@parallel: ( select ( i ) : numeric as i , ( i ) : text ) collate \" i \" as i from ( select ( i % N ) as i , null : text as i from i where false ) except all ( select i as ",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "prepunion",
+   "generator": "hunt_pg3_prepunion_r3_scale",
+   "cls": "candidate_new",
+   "kind": "config_diff",
+   "signature": "config_diff@parallel: ( select i as i , ( coalesce ( i ) collate \" i \" as i from i inner join i on i = i where i is distinct from N ) union ( select ( i % N ) as i , ( lower ( i ) co",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "prepunion",
+   "generator": "hunt_pg3_prepunion_r3_scale",
+   "cls": "candidate_new",
+   "kind": "config_diff",
+   "signature": "config_diff@parallel: ( select i . n as i , coalesce ( i ) as i from i left join i on i = i where true ) except ( select i as i from i left join i on i = i where i is null ) except a",
+   "main": null,
+   "minimized": null
+  },
+  {
+   "target": "prepunion",
+   "generator": "hunt_pg3_prepunion_r3_scale",
+   "cls": "candidate_new",
+   "kind": "tlp_diff",
+   "signature": "tlp_diff@tlp_wrap: select * from ( select distinct s . i from ( select coalesce ( i , - N ) as i , max ( i ) as i from i where case when i > N then i < N else i is not null end gr",
+   "main": null,
+   "minimized": null
+  }
+ ]
+}

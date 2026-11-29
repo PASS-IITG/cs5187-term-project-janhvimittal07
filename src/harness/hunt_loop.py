@@ -33,6 +33,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import gen_runner  # noqa: E402
 import gen_triage  # noqa: E402
+import engines  # noqa: E402
 import rule_targets  # noqa: E402
 import runner  # noqa: E402
 
@@ -65,6 +66,9 @@ Generator rules (the judge enforces these):
   window ORDER BY keys must be unique (ties make row_number() legitimately nondeterministic), no files/extensions/network.
 * Include NULLs, empty tables, duplicates and type-limit rows in the data; keep tables small (< 50 rows) unless the card says the
   optimizer only fires on large inputs (then use range(): CREATE TABLE f AS SELECT ... FROM range(20000) r(i)).
+* Hard limits (a case over a limit is REJECTED with a message, never trimmed): at most 200 setup statements (put several
+  ADD COLUMN in one ALTER TABLE), at most 40 queries per case, each query at most 20000 characters, each result at most 20000
+  rows (bigger results are not compared: aggregate or filter); a worker that runs 900 s is killed as a timeout.
 * Contract: a plain Python file; only `import random` (also itertools, string, math, textwrap, functools, collections); no other
   imports, no open/exec/eval/getattr/type, no dunder access, NO class definitions (top level: imports, assignments and
   functions only; use dicts/tuples and functions instead). It must define
@@ -78,6 +82,17 @@ Generator rules (the judge enforces these):
 {known}
 
 Output: ONLY the complete Python file in a single ```python fenced block. No explanation outside the block."""
+
+
+PG = engines.current_name() != "duckdb"        # SLDF_ENGINE=postgres: PostgreSQL prompt, cards, triage (engines/)
+if PG:
+    from engines import pg_cards, pg_edges, pg_triage, postgres as pg_engine
+    if os.environ.get("SLDF_PG_CARDS") == "features":        # one card per new 19 feature (release notes + follow-up fixes)
+        from engines import pg_feature_cards
+        CARD_OUT, CARD_BUILD = pg_feature_cards.OUT, lambda: pg_feature_cards.build(30)
+    else:                                                    # one card per optimizer source file
+        CARD_OUT, CARD_BUILD = pg_cards.OUT, lambda: pg_cards.build("2025-07-01", 30)
+    METHOD = pg_engine.METHOD
 
 
 def log(run_dir: Path, msg: str) -> None:
@@ -108,7 +123,9 @@ def ram_guard(run_dir: Path, min_gb: float, max_wait_s: int = 1800) -> bool:
 
 
 def known_list() -> str:
-    reg = json.loads((HERE / "known_issues.json").read_text())
+    reg = json.loads((HERE / ("engines/pg_known_issues.json" if PG else "known_issues.json")).read_text())
+    if not reg:
+        return "  (none yet)"
     return "\n".join(f"  - {k['issue']}: {k['title'][:150]}" for k in reg)
 
 
@@ -119,7 +136,7 @@ def call_llm(prompt: str, cwd: Path, model: str, timeout: int, cmd_override: str
     env = {k: v for k, v in os.environ.items() if k not in ("CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT")}
     cmd = ["claude", "-p", "--model", model, "--output-format", "text", "--no-session-persistence", "--strict-mcp-config",
            "--allowedTools", "Read", "Grep", "Glob", "--disallowedTools", "Bash", "Edit", "Write", "WebFetch", "WebSearch", "NotebookEdit",
-           "--add-dir", str(WORK / "duckdb")]
+           "--add-dir", str(pg_cards.SRC if PG else WORK / "duckdb")]
     p = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=timeout, cwd=cwd, env=env)
     if p.returncode != 0:
         raise RuntimeError(f"claude exited {p.returncode}: stderr={p.stderr.strip()[-300:]!r} stdout={p.stdout.strip()[-300:]!r}")
@@ -134,14 +151,17 @@ def extract_code(text: str) -> str:
 class Hunt:
     def __init__(self, a: argparse.Namespace) -> None:
         self.a = a
-        self.dir = WORK / "results" / "hunt" / a.run
+        self.dir = WORK / "results" / ("postgres/hunt" if PG else "hunt") / a.run
         for sub in ("llm", "gens", "triage"):
             (self.dir / sub).mkdir(parents=True, exist_ok=True)
         self.cwd = self.dir / "llm-cwd"                     # the LLM's working directory: examples only, nothing that leaks findings
         self.cwd.mkdir(exist_ok=True)
-        for ex in ("example_join_trees.py", "example_grouping_sets.py"):
-            if (EXAMPLES / ex).exists():
-                shutil.copy(EXAMPLES / ex, self.cwd / ex)
+        if PG:                                             # PostgreSQL SQL: the hand-written control is the structure example
+            shutil.copy(HERE / "controls" / "pg" / "neg_hashjoin.py", self.cwd / "example_pg_joins.py")
+        else:
+            for ex in ("example_join_trees.py", "example_grouping_sets.py"):
+                if (EXAMPLES / ex).exists():
+                    shutil.copy(EXAMPLES / ex, self.cwd / ex)
         self.ledger_path = self.dir / "ledger.json"
         self.ledger = json.loads(self.ledger_path.read_text()) if self.ledger_path.exists() else {"targets": {}, "llm_calls": 0, "candidates": []}
         self.t0 = time.monotonic()      # awake time only: the clock freezes while the laptop sleeps (WSL VM suspended)
@@ -156,9 +176,9 @@ class Hunt:
         return self.a.hours * 3600 - (time.monotonic() - self.t0)
 
     def cards(self) -> list[dict]:
-        idx = rule_targets.OUT / "index.json"
+        idx = (CARD_OUT if PG else rule_targets.OUT) / "index.json"
         if not idx.exists():
-            rule_targets.build(self.a.since, 40)
+            CARD_BUILD() if PG else rule_targets.build(self.a.since, 40)
         cards = json.loads(idx.read_text())
         if self.a.targets:
             want = set(self.a.targets.split(","))
@@ -177,7 +197,7 @@ class Hunt:
     def prompt(self, card: dict, name: str, feedback: str) -> str:
         p = METHOD.format(edge_keys=", ".join(sorted(gen_runner_edges())), name=name, model=f"claude-{self.model_now}",
                           target=json.dumps(card["target"]), known=known_list())
-        p += "\n\n## Target card\n\n" + (rule_targets.OUT / f"{card['name']}.md").read_text()
+        p += "\n\n## Target card\n\n" + ((CARD_OUT if PG else rule_targets.OUT) / f"{card['name']}.md").read_text()
         p += ("\n\nExample generators (structure only, they target other features): " +
               ", ".join(f"./{f.name}" for f in sorted(self.cwd.glob("example_*.py"))))
         if feedback:
@@ -231,8 +251,11 @@ class Hunt:
             return []
         if not ram_guard(self.dir, self.a.min_free_gb):
             return []
-        res = gen_triage.triage_file(hits, self.dir / "triage" / name, card["target"].get("rule") or card["name"], search=not self.a.no_search,
-                                     max_hits=self.a.max_triage)
+        if PG:
+            res = pg_triage.triage_file(hits, self.dir / "triage" / name, max_hits=self.a.max_triage)
+        else:
+            res = gen_triage.triage_file(hits, self.dir / "triage" / name, card["target"].get("rule") or card["name"], search=not self.a.no_search,
+                                         max_hits=self.a.max_triage)
         counts: dict[str, int] = {}
         for t in res:
             counts[t["cls"]] = counts.get(t["cls"], 0) + 1
@@ -242,7 +265,7 @@ class Hunt:
             self.ledger["candidates"].append({"target": card["name"], "generator": name, "cls": t["cls"], "kind": t["kind"],
                                               "signature": t.get("signature"), "main": t.get("main"), "minimized": t.get("minimized")})
             with open(self.dir / "CANDIDATES.md", "a") as fh:
-                fh.write(f"\n## {t['cls']} - {card['name']} - {name}\n\n{gen_triage.render(t)}\n")
+                fh.write(f"\n## {t['cls']} - {card['name']} - {name}\n\n{(pg_triage if PG else gen_triage).render(t)}\n")
         self.save()
         return res
 
@@ -348,6 +371,8 @@ class Hunt:
 
 
 def gen_runner_edges() -> list[str]:
+    if PG:
+        return list(pg_edges.EDGES)
     import edge_values
     return list(edge_values.EDGES)
 
@@ -369,7 +394,7 @@ def main() -> None:
     ap.add_argument("--repair-model", default="", help="model for rounds 2+ of a target (e.g. sonnet); '' = same as --model")
     ap.add_argument("--fallback-model", default="sonnet", help="author model after 2 consecutive failures of --model ('' = none)")
     ap.add_argument("--max-llm-failures", type=int, default=4, help="consecutive failed LLM calls (usage limit, network) before stopping cleanly")
-    ap.add_argument("--max-triage", type=int, default=10)
+    ap.add_argument("--max-triage", type=int, default=40)
     ap.add_argument("--no-search", action="store_true")
     ap.add_argument("--since", default="2026-03-01")
     a = ap.parse_args()

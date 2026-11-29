@@ -274,6 +274,9 @@ def verify_diff(sql: str, dev_site: str = "", alt: list[str] | None = None) -> d
         return {"verdict": "verify_error", "signature": "no query or no alternative configuration in the script", "fixed_in_dev": False}
     optimizers = subprocess.run([py, "-c", "import duckdb;print(','.join(r[0] for r in duckdb.connect().execute('select name from duckdb_optimizers()').fetchall()))"],
                                 capture_output=True, text=True).stdout.strip()
+    if not optimizers:                    # no duckdb under this interpreter: every replay would "agree" by failing alike
+        return {"verdict": "verify_error", "signature": f"duckdb is not importable by {py}; run with the project venv",
+                "fixed_in_dev": False}
     d1, d2 = _run_result(setup, query, [], py), _run_result(setup, query, [], py)
     a1, a2 = _run_result(setup, query, alt, py), _run_result(setup, query, alt, py)
     noopt = _run_result(setup, query, [f"SET disabled_optimizers='{optimizers}'"], py)

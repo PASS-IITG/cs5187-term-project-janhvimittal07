@@ -27,7 +27,11 @@ if [ -z "${HUNT_NO_KEEPAWAKE:-}" ] && command -v powershell.exe >/dev/null 2>&1;
 fi
 export KA_ENC HUNT_DIR="$DIR"
 # the supervisor reads HUNT_DIR / KA_ENC from the environment (no nested quoting)
-setsid nohup bash -c '
+# memory cap for the whole hunt (loop, claude calls, judge children): WSL may otherwise take all of the laptop's RAM and
+# Windows then kills the VM (2026-11-21: twice). A process past the cap is killed alone; the supervisor restarts the loop.
+SCOPE=(); command -v systemd-run >/dev/null && systemd-run --user --scope --quiet true 2>/dev/null && \
+  SCOPE=(systemd-run --user --scope --quiet --collect --expand-environment=no -p MemoryMax="${HUNT_MEM:-2560M}" -p MemorySwapMax=1G)
+"${SCOPE[@]}" setsid nohup bash -c '
   echo $$ > "$HUNT_DIR/pid"              # the supervisor itself: session + process-group leader, so kill -- -PID stops everything
   ka=""
   if [ -n "$KA_ENC" ]; then powershell.exe -NoProfile -EncodedCommand "$KA_ENC" >> "$HUNT_DIR/keepawake.log" 2>&1 & ka=$!; fi
