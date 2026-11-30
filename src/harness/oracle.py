@@ -18,8 +18,8 @@ from dataclasses import dataclass
 
 import duckdb
 
-# Optimizer names differ between DuckDB versions (2.0.0 added 14 and removed 1), so they are
-# read from the DuckDB source in use; the static v1.5.6 list is only a fallback.
+# Optimizer names differ between DuckDB versions (2.0.0 added 14 and removed sum_rewriter), so they are read from the
+# engine in use. This v1.5.6 list only marks which optimizers are new.
 _STATIC_OPTIMIZERS = [
     "expression_rewriter", "filter_pullup", "filter_pushdown", "empty_result_pullup",
     "cte_filter_pusher", "regex_range", "in_clause", "join_order", "deliminator",
@@ -33,16 +33,8 @@ _STATIC_OPTIMIZERS = [
 
 
 def _load_optimizers() -> list[str]:
-    import os
-    import re
-    from pathlib import Path
-    work = Path(os.environ.get("FUZZ_WORK", Path(__file__).resolve().parent.parent))
-    f = work / "duckdb" / "src" / "common" / "enums" / "optimizer_type.cpp"
-    try:
-        names = re.findall(r'\{"([a-z_]+)",\s*OptimizerType::(?!INVALID|EXTENSION)', f.read_text())
-        return names or list(_STATIC_OPTIMIZERS)
-    except OSError:
-        return list(_STATIC_OPTIMIZERS)
+    from engines.duckdb_engine import DuckDB
+    return DuckDB().optimizers()
 
 
 OPTIMIZERS = _load_optimizers()

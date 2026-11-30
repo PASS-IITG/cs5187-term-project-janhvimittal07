@@ -37,6 +37,12 @@ class DuckDB(Engine):
         import duckdb
         return duckdb.__version__
 
+    def optimizers(self) -> list[str]:
+        """Names `SET disabled_optimizers` accepts in the running version ('extension' is a placeholder, not a pass)."""
+        import duckdb
+        rows = duckdb.connect(":memory:").execute("SELECT name FROM duckdb_optimizers()").fetchall()
+        return [r[0] for r in rows if r[0] != "extension"]
+
     def plan(self, con, sql):
         try:
             j = json.loads(con.execute("EXPLAIN (FORMAT JSON) " + sql).fetchall()[0][1])
