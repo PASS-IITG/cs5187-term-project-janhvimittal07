@@ -23,5 +23,17 @@
    "cast\\s*\\([^()]*\\bas\\s+float\\s*\\)"
   ],
   "family_regex": "\\bas\\s+float\\b|\\bfloat\\b"
+ },
+ {
+  "issue": "draft:tidb-not-in-apply-cast-null",
+  "ours": true,
+  "kind": "wrong_result",
+  "status": "candidate, NOT filed (docs/upstream-drafts/tidb-not-in-apply-cast-null.md), found 2026-11-30 by tidb1",
+  "title": "x NOT IN (subquery) evaluated by Apply returns 1 instead of NULL when the comparison needs a cast and the subquery yields NULL",
+  "switch_regex": "decorrelate|.",
+  "script_regex_all": [
+   "\\bnot\\s+in\\s*\\(\\s*select\\b"
+  ],
+  "family_regex": "\\bnot\\s+in\\s*\\(\\s*select\\b"
  }
 ]
