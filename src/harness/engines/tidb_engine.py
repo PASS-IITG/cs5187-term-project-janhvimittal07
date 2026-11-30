@@ -34,6 +34,34 @@ RULES = ["generate_column_substitute", "column_prune", "result_reorder", "build_
          "union_all_eliminate_dual_item", "eliminate_empty_selection"]
 
 
+# literals at the limits of MySQL/TiDB types (default sql_mode is strict: out-of-range INSERTs fail, comparisons do not)
+EDGES = {
+    "TINYINT": ("-128", "127", "-127", "126", "0", "-1", "1", "NULL"),
+    "TINYINT UNSIGNED": ("0", "255", "254", "1", "NULL"),
+    "INT": ("-2147483648", "2147483647", "-2147483647", "2147483646", "0", "-1", "NULL"),
+    "INT UNSIGNED": ("0", "4294967295", "4294967294", "NULL"),
+    "BIGINT": ("-9223372036854775808", "9223372036854775807", "-9223372036854775807", "9223372036854775806", "0", "-1", "NULL"),
+    "BIGINT UNSIGNED": ("0", "18446744073709551615", "18446744073709551614", "9223372036854775808", "9223372036854775807", "NULL"),
+    "DOUBLE": ("1.7976931348623157e308", "-1.7976931348623157e308", "2.2250738585072014e-308", "4.9e-324", "-0.0", "0.0",
+               "0.1", "1e15", "9007199254740993", "NULL"),
+    "FLOAT": ("3.402823466e38", "-3.402823466e38", "1.175494351e-38", "-0.0", "0.1", "NULL"),
+    "DECIMAL(65,30)": ("99999999999999999999999999999999999.999999999999999999999999999999",
+                       "-99999999999999999999999999999999999.999999999999999999999999999999",
+                       "0.000000000000000000000000000001", "-0.000000000000000000000000000001", "0", "NULL"),
+    "DECIMAL(10,2)": ("99999999.99", "-99999999.99", "0.01", "-0.01", "0.00", "NULL"),
+    "DATE": ("'1000-01-01'", "'9999-12-31'", "'1970-01-01'", "'2000-02-29'", "'0001-01-01'", "NULL"),
+    "DATETIME(6)": ("'1000-01-01 00:00:00.000000'", "'9999-12-31 23:59:59.999999'", "'1970-01-01 00:00:00'",
+                    "'2000-02-29 23:59:59.5'", "NULL"),
+    "TIMESTAMP(6)": ("'1970-01-01 00:00:01.000000'", "'2038-01-19 03:14:07.999999'", "'2000-01-01 00:00:00'", "NULL"),
+    "TIME(6)": ("'-838:59:59.000000'", "'838:59:59.000000'", "'00:00:00'", "'-00:00:01'", "'23:59:59.999999'", "NULL"),
+    "YEAR": ("1901", "2155", "0", "2000", "NULL"),
+    "VARCHAR(20)": ("''", "' '", "'a '", "'A'", "'a'", "'\\\\'", "'%'", "'_'", "'0'", "'-0'", "'1e3'", "NULL"),
+    "BIT(8)": ("b'0'", "b'11111111'", "b'10000000'", "NULL"),
+    "JSON": ("'null'", "'{}'", "'[]'", "'0'", "'\"\"'", "'[1, \"1\", null]'", "NULL"),
+    "ENUM('a','b','')": ("'a'", "'b'", "''", "NULL"),
+}
+
+
 class _Con:
     def __init__(self, raw, db: str, rules: frozenset):
         self.raw, self.db, self.rules = raw, db, rules
@@ -46,6 +74,7 @@ class TiDB(Engine):
                         r"unix_timestamp|connection_id|last_insert_id|row_count|found_rows|database|user|version|tidb_\w+|"
                         r"sleep|any_value|group_concat|json_arrayagg|json_objectagg|approx_\w+|bit_\w+_agg)\b", re.I)
     config_stmt = re.compile(r"^\s*(" + re.escape(_BLACKLIST) + r"|SET\s+SESSION\s+tidb_\w+\s*=)", re.I)
+    edges = EDGES
     BASE = ["SET SESSION max_execution_time=20000", "SET SESSION tidb_mem_quota_query=1073741824"]
 
     def __init__(self):

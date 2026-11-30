@@ -67,6 +67,9 @@ class Engine:
     # a leading statement of a hit script that is the configuration the result differed in (not part of the setup)
     config_stmt = re.compile(r"$^")
 
+    # SQL literals at the limits of each type, available to generators as EDGES; None = edge_values.EDGES (DuckDB syntax)
+    edges: dict[str, tuple[str, ...]] | None = None
+
     def all_off(self) -> list[str] | None:
         """Statements that switch off every optimization the engine can switch off: the tie-breaking vote of a wrong
         result (the side that agrees with it is probably right). None if the engine has no such switches."""

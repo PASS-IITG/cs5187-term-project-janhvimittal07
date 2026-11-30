@@ -80,6 +80,41 @@ Generator rules (the judge enforces these):
 Output: ONLY the complete Python file in a single ```python fenced block. No explanation outside the block."""
 
 
+def method_for(engine: str) -> str:
+    if engine == "duckdb":
+        return METHOD
+    if engine != "tidb":
+        raise ValueError(f"no hunt prompt for engine {engine}")
+    m = METHOD.replace(
+        """You are the creative part of a differential fuzzer for the released DuckDB 2.0.0. Write ONE generator program (Python) aimed
+at the target below. The engine runs every generated query in 5 configurations (default, the target switched OFF, threads=1,
+PRAGMA enable_verification, delim_join_as_cte=false) and reports""",
+        """You are the creative part of a differential fuzzer for TiDB (MySQL-compatible SQL; the master nightly build). Write ONE
+generator program (Python) aimed at the target below. Set META["engine"] = "tidb". The engine runs every generated query in
+3 configurations (default, exactly the target rule switched OFF through mysql.opt_rule_blacklist, tidb_executor_concurrency=1)
+and reports""")
+    m = m.replace("""1. READ the target's source file with your Read tool (the path is in the target card).""",
+                  """1. READ the target's code with your Read/Grep tools (the card lists the rule file and the operator implementations it
+   dispatches to; the source tree is TiDB's Go code at the commit of the nightly under test).""")
+    m = m.replace("""in your program: EDGES["UBIGINT"], EDGES["TIMESTAMP_MS"], EDGES["DATE"], EDGES["DOUBLE"], EDGES["DECIMAL(18,3)"], ... -> tuple of
+  SQL literal strings at the limits of that type (min, max, neighbours, NaN/inf, BC dates, infinity, precision limits).""",
+                  """in your program: EDGES["BIGINT UNSIGNED"], EDGES["DATETIME(6)"], EDGES["DOUBLE"], EDGES["DECIMAL(65,30)"], ... -> tuple of
+  MySQL literal strings at the limits of that type (min, max, neighbours, -0.0, zero dates' neighbours, precision limits).
+  Use the type name as the column type (CREATE TABLE t(c BIGINT UNSIGNED)).""")
+    m = m.replace("""target (reach rate < 30%: for an expression rule, the rule's marker function must disappear from the plan when the rewriter runs).""",
+                  """target (reach rate < 30%: the plan must change when exactly this rule is switched off).""")
+    m = m.replace("""* Results must be deterministic: no LIMIT/OFFSET without a full ORDER BY, no any_value/first/last/mode/list/string_agg/random/now,
+  window ORDER BY keys must be unique (ties make row_number() legitimately nondeterministic), no files/extensions/network.""",
+                  """* Results must be deterministic: no LIMIT/OFFSET without a full ORDER BY, no any_value/group_concat/json_arrayagg/rand/uuid/now/
+  sysdate/connection_id/tidb_* functions, window ORDER BY keys must be unique, no non-aggregated columns that are not functionally
+  dependent on GROUP BY, no LOAD DATA/files/network, no SET GLOBAL, no session variables in queries, no partitioned tables.""")
+    m = m.replace("""optimizer only fires on large inputs (then use range(): CREATE TABLE f AS SELECT ... FROM range(20000) r(i)).""",
+                  """optimizer only fires on large inputs (then use INSERT ... SELECT from a cross join of small tables).""")
+    m = m.replace("""    def generate(rng):""", """    (META must also contain "engine": "tidb")
+    def generate(rng):""")
+    return m
+
+
 def log(run_dir: Path, msg: str) -> None:
     line = f"* {time.strftime('%Y-%m-%d %H:%M:%S')} {msg}"
     print(line, flush=True)
@@ -107,19 +142,27 @@ def ram_guard(run_dir: Path, min_gb: float, max_wait_s: int = 1800) -> bool:
     return True
 
 
-def known_list() -> str:
-    reg = json.loads((HERE / "known_issues.json").read_text())
+def known_list(engine: str = "duckdb") -> str:
+    import verify_finding
+    try:
+        reg = json.loads(verify_finding.registry_path(engine).read_text())
+    except (OSError, ValueError):
+        return "  (none yet)"
     return "\n".join(f"  - {k['issue']}: {k['title'][:150]}" for k in reg)
 
 
-def call_llm(prompt: str, cwd: Path, model: str, timeout: int, cmd_override: str = "") -> str:
+def source_dir(engine: str) -> Path:
+    return WORK / "duckdb" if engine == "duckdb" else WORK / "engines" / f"{engine}-src"
+
+
+def call_llm(prompt: str, cwd: Path, model: str, timeout: int, cmd_override: str = "", engine: str = "duckdb") -> str:
     if cmd_override:                                           # e.g. a stub for tests: --llm-cmd "python stub.py"
         p = subprocess.run(cmd_override, shell=True, input=prompt, capture_output=True, text=True, timeout=timeout, cwd=cwd)
         return p.stdout
     env = {k: v for k, v in os.environ.items() if k not in ("CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT")}
     cmd = ["claude", "-p", "--model", model, "--output-format", "text", "--no-session-persistence", "--strict-mcp-config",
            "--allowedTools", "Read", "Grep", "Glob", "--disallowedTools", "Bash", "Edit", "Write", "WebFetch", "WebSearch", "NotebookEdit",
-           "--add-dir", str(WORK / "duckdb")]
+           "--add-dir", str(source_dir(engine))]
     p = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=timeout, cwd=cwd, env=env)
     if p.returncode != 0:
         raise RuntimeError(f"claude exited {p.returncode}: stderr={p.stderr.strip()[-300:]!r} stdout={p.stdout.strip()[-300:]!r}")
@@ -137,6 +180,7 @@ class Hunt:
         self.dir = WORK / "results" / "hunt" / a.run
         for sub in ("llm", "gens", "triage"):
             (self.dir / sub).mkdir(parents=True, exist_ok=True)
+        (WORK / "generators").mkdir(parents=True, exist_ok=True)
         self.cwd = self.dir / "llm-cwd"                     # the LLM's working directory: examples only, nothing that leaks findings
         self.cwd.mkdir(exist_ok=True)
         for ex in ("example_join_trees.py", "example_grouping_sets.py"):
@@ -148,6 +192,11 @@ class Hunt:
         self.llm_failures = 0
         self.stop = False
         self.model_now = a.model
+        if a.engine == "duckdb":
+            self.rt = rule_targets
+        else:
+            import importlib
+            self.rt = importlib.import_module(f"rule_targets_{a.engine}")
 
     def save(self) -> None:
         self.ledger_path.write_text(json.dumps(self.ledger, indent=1))
@@ -156,9 +205,9 @@ class Hunt:
         return self.a.hours * 3600 - (time.monotonic() - self.t0)
 
     def cards(self) -> list[dict]:
-        idx = rule_targets.OUT / "index.json"
+        idx = self.rt.OUT / "index.json"
         if not idx.exists():
-            rule_targets.build(self.a.since, 40)
+            self.rt.build(self.a.since, 40)
         cards = json.loads(idx.read_text())
         if self.a.targets:
             want = set(self.a.targets.split(","))
@@ -175,9 +224,10 @@ class Hunt:
         return None
 
     def prompt(self, card: dict, name: str, feedback: str) -> str:
-        p = METHOD.format(edge_keys=", ".join(sorted(gen_runner_edges())), name=name, model=f"claude-{self.model_now}",
-                          target=json.dumps(card["target"]), known=known_list())
-        p += "\n\n## Target card\n\n" + (rule_targets.OUT / f"{card['name']}.md").read_text()
+        p = method_for(self.a.engine).format(edge_keys=", ".join(sorted(gen_runner_edges(self.a.engine))), name=name,
+                                             model=f"claude-{self.model_now}", target=json.dumps(card["target"]),
+                                             known=known_list(self.a.engine))
+        p += "\n\n## Target card\n\n" + (self.rt.OUT / f"{card['name']}.md").read_text()
         p += ("\n\nExample generators (structure only, they target other features): " +
               ", ".join(f"./{f.name}" for f in sorted(self.cwd.glob("example_*.py"))))
         if feedback:
@@ -196,7 +246,7 @@ class Hunt:
         self.ledger["llm_calls"] += 1
         self.save()
         try:
-            resp = call_llm(prompt, self.cwd, self.model_now, self.a.llm_timeout, self.a.llm_cmd)
+            resp = call_llm(prompt, self.cwd, self.model_now, self.a.llm_timeout, self.a.llm_cmd, self.a.engine)
         except Exception as e:                                # noqa: BLE001 - usage limit, network, timeout, sleep
             log(self.dir, f"{name}: LLM call failed: {str(e)[:200]}")
             self.ledger["llm_calls"] -= 1                     # a failed call is not a used call
@@ -347,14 +397,15 @@ class Hunt:
                       f"{(time.monotonic() - self.t0) / 3600:.2f} h awake")
 
 
-def gen_runner_edges() -> list[str]:
-    import edge_values
-    return list(edge_values.EDGES)
+def gen_runner_edges(engine: str = "duckdb") -> list[str]:
+    return list(gen_runner.edges_for(engine))
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--run", required=True)
+    ap.add_argument("--engine", default="duckdb", choices=["duckdb", "tidb"],
+                    help="tidb: rule cards from rule_targets_tidb, the newest master nightly is installed and started first")
     ap.add_argument("--hours", type=float, default=8.0)
     ap.add_argument("--targets", default="", help="comma-separated card names (default: all cards, highest score first)")
     ap.add_argument("--rounds", type=int, default=3, help="LLM write/judge/repair rounds per target")
@@ -374,6 +425,10 @@ def main() -> None:
     ap.add_argument("--since", default="2026-03-01")
     a = ap.parse_args()
     os.nice(10)
+    if a.engine == "tidb":
+        import tidb_nightly
+        build = tidb_nightly.ensure()
+        print(f"TiDB nightly {build['released']} ({(build.get('git') or ['?'])[0]})", flush=True)
     Hunt(a).run()
 
 

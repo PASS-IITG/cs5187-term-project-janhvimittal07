@@ -180,9 +180,29 @@ print(json.dumps({"meta": env.get("META"), "cases": out}))
 '''
 
 
-def generate_cases(src: str, seeds: list[int]) -> dict:
+def meta_engine(src: str) -> str:
+    """META['engine'] read statically (the generator is not run in this process); 'duckdb' when absent or not a literal."""
+    try:
+        for node in ast.parse(src).body:
+            if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "META" for t in node.targets) \
+                    and isinstance(node.value, ast.Dict):
+                for k, v in zip(node.value.keys, node.value.values):
+                    if isinstance(k, ast.Constant) and k.value == "engine" and isinstance(v, ast.Constant):
+                        return str(v.value)
+    except SyntaxError:
+        pass
+    return "duckdb"
+
+
+def edges_for(engine: str) -> dict:
     import edge_values
-    p = subprocess.run([sys.executable, "-I", "-c", GEN_CHILD], input=json.dumps({"src": src, "seeds": seeds, "builtins": SAFE_BUILTINS, "edges": edge_values.EDGES,
+    e = engines.load(engine).edges if engine in engines.NAMES else None
+    return e if e is not None else edge_values.EDGES
+
+
+def generate_cases(src: str, seeds: list[int]) -> dict:
+    p = subprocess.run([sys.executable, "-I", "-c", GEN_CHILD], input=json.dumps({"src": src, "seeds": seeds, "builtins": SAFE_BUILTINS,
+                                                                               "edges": edges_for(meta_engine(src)),
                                                                                "imports": sorted(ALLOWED_IMPORTS)}),
                        capture_output=True, text=True, timeout=900, cwd=str(WORK / "work-scratch") if (WORK / "work-scratch").exists() else None)
     if p.returncode != 0 or not p.stdout.strip():
