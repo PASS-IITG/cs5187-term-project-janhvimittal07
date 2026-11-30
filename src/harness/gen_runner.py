@@ -475,7 +475,7 @@ def run_generator(path: Path, n: int, seed: int, out_dir: Path | None = None, qu
         "distinct_plan_signatures": len(sigs), "hits_total": len(hits), "hits_unique": len(uniq),
         "hit_kinds": dict(Counter(h["kind"] for h in uniq.values())), "worker_problems": problems[:3],
         "top_errors": errs.most_common(6), "examples": examples, "has_switch": bool(sw), "seed": seed,
-        "finished": time.strftime("%Y-%m-%d %H:%M:%S"), "devcheck": devcheck.version(),
+        "finished": time.strftime("%Y-%m-%d %H:%M:%S"), "devcheck": devcheck.version() if engine == "duckdb" else engines.load(engine).version(),
     }
     (out_dir / "metrics.json").write_text(json.dumps(metrics, indent=1))
     (out_dir / "feedback.md").write_text(feedback_text(metrics))

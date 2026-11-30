@@ -8,6 +8,7 @@ from .base import Engine
 _REGISTRY = {
     "duckdb": ("duckdb_engine", "DuckDB"),
     "sqlite": ("sqlite_engine", "SQLite"),
+    "tidb": ("tidb_engine", "TiDB"),
 }
 
 NAMES = sorted(_REGISTRY)

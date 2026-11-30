@@ -37,6 +37,12 @@ import runner  # noqa: E402
 WORK = runner.WORK
 VENV = WORK / ".venv-dev"
 DEV_PY = Path(os.environ.get("DUCKDB_DEV_PY", VENV / "bin" / "python"))
+
+
+def _cwd():
+    """DuckDB's source tree when present (some test scripts use paths relative to it), else the current directory."""
+    d = WORK / "duckdb"
+    return d if d.is_dir() else None
 VERIFY_RX = re.compile(r"statement differs from original result|verification failed|"
                        r"Unoptimized Result differs|result differs", re.I)
 CRASH_RC = {-11, -6, -4, -8, 134, 139, 132, 136}
@@ -108,7 +114,7 @@ def run_script(sql: str, pre: list[str] | tuple = (), timeout: float = 60.0) -> 
     stmts = split_statements(sql)
     try:
         p = subprocess.run([str(DEV_PY), "-c", _CHILD], input=json.dumps({"pre": list(pre), "stmts": stmts}),
-                           capture_output=True, text=True, timeout=timeout, cwd=WORK / "duckdb")
+                           capture_output=True, text=True, timeout=timeout, cwd=_cwd())
     except subprocess.TimeoutExpired:
         return {"outcome": "timeout", "errors": [], "version": None}
     if p.returncode != 0:
@@ -183,7 +189,7 @@ def run_roundtrip(sql: str, skip: str, timeout: float = 90.0) -> dict:
     from runner import split_statements
     try:
         p = subprocess.run([str(DEV_PY), "-c", _RT_CHILD], input=json.dumps({"stmts": split_statements(sql), "skip": skip}),
-                           capture_output=True, text=True, timeout=timeout, cwd=WORK / "duckdb")
+                           capture_output=True, text=True, timeout=timeout, cwd=_cwd())
     except subprocess.TimeoutExpired:
         return {"outcome": "timeout", "finds": []}
     if p.returncode != 0:
