@@ -6,7 +6,22 @@
   "status": "open, filed 2026-11-14 by another contributor; fix PR #73186 open (not merged on 2026-12-01)",
   "title": "YEAR column: constant propagation re-adjusts a shared constant in place (AdjustYear writes 1..99 -> 2001..2099 / 70..99 -> 1970..1999 into a Constant that the original condition also uses)",
   "switch_regex": "predicate_push_down|constant_propagation",
-  "script_regex_all": ["\\byear\\b\\s*[,)]", "=\\s*\\d{1,2}\\b|\\b\\d{1,2}\\s*="],
+  "script_regex_all": [
+   "\\byear\\b\\s*[,)]",
+   "=\\s*\\d{1,2}\\b|\\b\\d{1,2}\\s*="
+  ],
   "family_regex": "\\byear\\b\\s*[,)]"
+ },
+ {
+  "issue": 60736,
+  "ours": false,
+  "kind": "wrong_result",
+  "status": "open since 2025-04-23 (related: #58732 FLOAT/DOUBLE comparison, open)",
+  "title": "CAST(x AS FLOAT) keeps double precision instead of rounding to float32: a FLOAT column or MIN() of the cast compares unequal to CAST(0.1 AS FLOAT)",
+  "switch_regex": ".",
+  "script_regex_all": [
+   "cast\\s*\\([^()]*\\bas\\s+float\\s*\\)"
+  ],
+  "family_regex": "\\bas\\s+float\\b|\\bfloat\\b"
  }
 ]
