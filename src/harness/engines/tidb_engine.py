@@ -2,6 +2,8 @@
 
 A server must be running (TIDB_HOST / TIDB_PORT, default 127.0.0.1:4000); for fuzzing, a standalone server is enough:
     tidb-server -store unistore -path "" -P 4000 -status 10080
+Fuzz the master nightly only (tiup mirror tidb-<version>.pre-nightly-linux-amd64.tar.gz): a release lags master by
+months, and a hit that master already fixes is not a finding (a v8.5.8 hit was pingcap/tidb#66833, fixed on master).
 
 Switches. A logical optimizer rule is turned off by name through mysql.opt_rule_blacklist
 (target {"rule_blacklist": "predicate_push_down"}); session variables work as settings
