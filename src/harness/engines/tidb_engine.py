@@ -9,13 +9,17 @@ Switches. A logical optimizer rule is turned off by name through mysql.opt_rule_
 (target {"rule_blacklist": "predicate_push_down"}); session variables work as settings
 (target {"setting": "tidb_opt_...", "off_value": "OFF"}). The blacklist is GLOBAL to the server, while the judge keeps
 the default and the switched-off connection open together and reads both plans later, so this engine puts the
-blacklist into the state a connection needs before every statement on it. Only one worker may use a server at a time.
+blacklist into the state a connection needs before every statement and plan on it, holding a per-server lock file for the
+statement, so several harness processes can share a server. Anything else that changes the blacklist (a manual session)
+must not run against a server a harness process is using.
 """
 from __future__ import annotations
 
+import contextlib
 import itertools
 import os
 import re
+import tempfile
 
 from .base import Engine
 
@@ -77,9 +81,6 @@ class TiDB(Engine):
     edges = EDGES
     BASE = ["SET SESSION max_execution_time=20000", "SET SESSION tidb_mem_quota_query=1073741824"]
 
-    def __init__(self):
-        self._active: frozenset | None = None      # blacklist currently loaded in the server (None: unknown)
-
     # --- server
     def _raw(self, db=None):
         import pymysql
@@ -93,19 +94,24 @@ class TiDB(Engine):
         except Exception:
             return False
 
-    def _set_blacklist(self, rules: frozenset) -> None:
-        if rules == self._active:
-            return
-        c = self._raw()
-        try:
-            k = c.cursor()
-            k.execute("DELETE FROM mysql.opt_rule_blacklist")
-            for r in sorted(rules):
-                k.execute("INSERT INTO mysql.opt_rule_blacklist VALUES (%s)", (r,))
-            k.execute("ADMIN RELOAD opt_rule_blacklist")
-        finally:
-            c.close()
-        self._active = rules
+    @contextlib.contextmanager
+    def _rules(self, k, rules: frozenset):
+        """Hold the server's lock and make its blacklist exactly `rules` for the statement run inside. The state is read
+        from the table each time (another process may have changed it; a restarted server has an empty one)."""
+        import fcntl
+        host, port = os.environ.get("TIDB_HOST", "127.0.0.1"), os.environ.get("TIDB_PORT", "4000")
+        with open(os.path.join(tempfile.gettempdir(), f"tidb-blacklist-{host}-{port}.lock"), "a") as fh:
+            fcntl.flock(fh, fcntl.LOCK_EX)
+            try:
+                k.execute("SELECT name FROM mysql.opt_rule_blacklist")
+                if frozenset(r[0] for r in k.fetchall()) != rules:
+                    k.execute("DELETE FROM mysql.opt_rule_blacklist")
+                    for r in sorted(rules):
+                        k.execute("INSERT INTO mysql.opt_rule_blacklist VALUES (%s)", (r,))
+                    k.execute("ADMIN RELOAD opt_rule_blacklist")
+                yield
+            finally:
+                fcntl.flock(fh, fcntl.LOCK_UN)
 
     # --- execution
     def connect(self, pre):
@@ -119,19 +125,24 @@ class TiDB(Engine):
         finally:
             admin.close()
         con = _Con(self._raw(db), db, rules)
-        self._set_blacklist(rules)
         k = con.raw.cursor()
         for s in self.BASE + [s for s in pre if not s.startswith(_BLACKLIST)]:
             k.execute(s)
         return con
 
     def execute(self, con, sql):
-        self._set_blacklist(con.rules)
         k = con.raw.cursor()
-        k.execute(sql)
-        return list(k.fetchall()) if k.description else []
+        with self._rules(k, con.rules):
+            k.execute(sql)
+            return list(k.fetchall()) if k.description else []
 
     def close(self, con):
+        if con.rules:                                  # never leave a rule switched off for the next user of the server
+            try:
+                with self._rules(con.raw.cursor(), frozenset()):
+                    pass
+            except Exception:
+                pass
         try:
             con.raw.close()
         except Exception:
@@ -142,11 +153,6 @@ class TiDB(Engine):
             admin.close()
         except Exception:
             pass
-        if con.rules:                                  # never leave a rule switched off for the next user of the server
-            try:
-                self._set_blacklist(frozenset())
-            except Exception:
-                self._active = None
 
     def classify(self, exc):
         code = exc.args[0] if getattr(exc, "args", None) and isinstance(exc.args[0], int) else None
@@ -172,10 +178,10 @@ class TiDB(Engine):
     # --- plans
     def plan(self, con, sql):
         try:
-            self._set_blacklist(con.rules)
             k = con.raw.cursor()
-            k.execute("EXPLAIN FORMAT='brief' " + sql)
-            rows = k.fetchall()
+            with self._rules(k, con.rules):
+                k.execute("EXPLAIN FORMAT='brief' " + sql)
+                rows = k.fetchall()
         except Exception:
             return None
         ops, full = [], []
