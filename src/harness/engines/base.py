@@ -64,6 +64,18 @@ class Engine:
             cfgs["switch_off"] = ([switch], True)
         return cfgs
 
+    # a leading statement of a hit script that is the configuration the result differed in (not part of the setup)
+    config_stmt = re.compile(r"$^")
+
+    def all_off(self) -> list[str] | None:
+        """Statements that switch off every optimization the engine can switch off: the tie-breaking vote of a wrong
+        result (the side that agrees with it is probably right). None if the engine has no such switches."""
+        return None
+
+    def human_statement(self, stmt: str) -> str:
+        """A statement of a hit script as a person would type it (pseudo-statements of the harness made real)."""
+        return stmt
+
     def switch_statement(self, target: dict) -> str:
         """The statement that turns the target code off, or '' if the engine has no switch for it."""
         return ""

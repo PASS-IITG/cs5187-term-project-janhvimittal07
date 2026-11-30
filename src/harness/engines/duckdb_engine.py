@@ -13,6 +13,7 @@ class DuckDB(Engine):
     nondet = re.compile(r"\b(random|uuid|gen_random_uuid|now|current_(timestamp|time|date)|today|setseed|txid_current|sample|tablesample|"
                         r"version|getenv|sleep|any_value|arbitrary|first|last|histogram|mode|list|array_agg|string_agg|group_concat|"
                         r"arg_min|arg_max|min_by|max_by|bitstring_agg|approx_\w+|reservoir_quantile)\b|\busing\s+sample\b", re.I)
+    config_stmt = re.compile(r"^\s*(SET\s+(disabled_optimizers|delim_join_as_cte|threads)\s*=|PRAGMA\s+enable_verification)", re.I)
     BASE = ["SET max_execution_time=20000", "SET memory_limit='1GB'", "SET threads=2", "SET enable_external_access=false"]
 
     def connect(self, pre):
@@ -42,6 +43,9 @@ class DuckDB(Engine):
         import duckdb
         rows = duckdb.connect(":memory:").execute("SELECT name FROM duckdb_optimizers()").fetchall()
         return [r[0] for r in rows if r[0] != "extension"]
+
+    def all_off(self):
+        return [f"SET disabled_optimizers='{','.join(self.optimizers())}'"]
 
     def plan(self, con, sql):
         try:

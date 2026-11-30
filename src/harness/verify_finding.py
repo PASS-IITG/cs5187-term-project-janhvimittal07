@@ -104,12 +104,12 @@ def search_terms(message: str) -> list[str]:
     return out[:3]
 
 
-def search_upstream(message: str, pause: float = 8.0) -> list[dict]:
-    """Search duckdb/duckdb issues + PRs (open and closed) for the error text. Returns [{kind, number, state, title}]."""
+def search_upstream(message: str, pause: float = 8.0, repo: str = "duckdb/duckdb") -> list[dict]:
+    """Search duckdb/duckdb (or `repo`) issues + PRs (open and closed) for the error text. Returns [{kind, number, state, title}]."""
     out: list[dict] = []
     for term in search_terms(message):
         for kind in ("issues", "prs"):
-            p = subprocess.run(["gh", "search", kind, "--repo", "duckdb/duckdb", term, "--limit", "6", "--sort", "updated",
+            p = subprocess.run(["gh", "search", kind, "--repo", repo, term, "--limit", "6", "--sort", "updated",
                                 "--json", "number,title,state,updatedAt"], capture_output=True, text=True, timeout=90)
             if p.returncode == 0 and p.stdout.strip():
                 for o in json.loads(p.stdout):
@@ -140,14 +140,15 @@ def frame_terms(frames: list[str]) -> list[str]:
     return out[:2]
 
 
-def upstream_check(message: str, frames: list[str], pause: float = 8.0) -> tuple[list[str], list[dict]]:
+def upstream_check(message: str, frames: list[str], pause: float = 8.0, repo: str = "duckdb/duckdb") -> tuple[list[str], list[dict]]:
     """(terms searched, hits). If no usable term exists the caller must NOT call the finding new."""
-    terms = search_terms(message) if re.search(r"INTERNAL|Assertion|FATAL", message or "") else []
+    usable = re.search(r"INTERNAL|Assertion|FATAL", message or "") or repo != "duckdb/duckdb"   # other engines word errors differently
+    terms = search_terms(message) if usable else []
     terms += [t for t in frame_terms(frames) if t not in terms]
     hits: list[dict] = []
     for term in terms[:4]:
         for kind in ("issues", "prs"):
-            p = subprocess.run(["gh", "search", kind, "--repo", "duckdb/duckdb", term, "--limit", "6", "--sort", "updated",
+            p = subprocess.run(["gh", "search", kind, "--repo", repo, term, "--limit", "6", "--sort", "updated",
                                 "--json", "number,title,state,updatedAt"], capture_output=True, text=True, timeout=90)
             if p.returncode == 0 and p.stdout.strip():
                 hits += [{"kind": kind[:-1], "number": o["number"], "state": o["state"], "title": o["title"][:110],
@@ -177,7 +178,7 @@ def _entry_hits(k: dict, message: str, frames: list[str]) -> bool:
 
 
 def match_registry(message: str, frames: list[str], script: str, depends_on: dict | None = None,
-                   other_messages: list[str] | None = None) -> list[dict]:
+                   other_messages: list[str] | None = None, engine: str = "duckdb") -> list[dict]:
     """Compare a finding with the registry of issues we already know (known_issues.json), BEFORE any GitHub search.
 
     "rediscovery": same error AND the entry's required script shape (comments/strings ignored) AND, if listed, the same
@@ -186,7 +187,7 @@ def match_registry(message: str, frames: list[str], script: str, depends_on: dic
                    surfaced to a human. Entries WITHOUT a shape can only ever give "sibling" (an error message alone is not proof).
                    If the script also raised errors that match no known issue, it is downgraded to "sibling" too."""
     try:
-        reg = json.loads(KNOWN_ISSUES_PATH.read_text())
+        reg = json.loads(registry_path(engine).read_text())
     except (OSError, ValueError):
         return []
     low = _strip_sql(script)
@@ -238,6 +239,57 @@ print(json.dumps(out))
 CONFIG_STMT = re.compile(r"^\s*(SET\s+(disabled_optimizers|delim_join_as_cte|threads)\s*=|PRAGMA\s+enable_verification)", re.I)
 
 
+# the same replay for any engine of engines/ (one fresh database per run, in its own process)
+ENGINE_CHILD = r'''
+import json, sys, math
+d = json.load(sys.stdin)
+sys.path.insert(0, d["harness"])
+from engines import load
+E = load(d["engine"])
+def norm(v):
+    if isinstance(v, float):
+        return "nan" if math.isnan(v) else repr(round(v, 9))
+    if isinstance(v, (list, tuple)): return [norm(x) for x in v]
+    if isinstance(v, dict): return {k: norm(x) for k, x in v.items()}
+    return repr(v)
+out = {"version": E.version()}
+c = E.connect(d["pre"])
+try:
+    if d["mode"] == "result":
+        for st in d["setup"]:
+            try: E.execute(c, st)
+            except Exception as e: out.setdefault("setup_errors", []).append(str(e)[:120])
+        try:
+            out["rows"] = sorted(json.dumps(norm(r)) for r in E.execute(c, d["query"]))
+        except Exception as e:
+            out["error"] = type(e).__name__ + ": " + " ".join(str(e).split())[:200]
+    else:
+        out.update(internal=[], errors=0, executed=0)
+        for st in d["stmts"]:
+            try:
+                E.execute(c, st); out["executed"] += 1
+            except Exception as e:
+                if E.classify(e) in ("internal", "fatal"):
+                    out["internal"].append(" ".join(str(e).split())[:240])
+                else:
+                    out["errors"] += 1
+finally:
+    E.close(c)
+print(json.dumps(out))
+'''
+
+
+def _run_engine(engine: str, payload: dict, timeout: float = 300) -> dict:
+    try:
+        p = subprocess.run([sys.executable, "-c", ENGINE_CHILD], input=json.dumps({"engine": engine, "harness": str(HERE), **payload}),
+                           capture_output=True, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return {"error": "timeout", "status": "timeout"}
+    if p.returncode != 0 or not p.stdout.strip():
+        return {"error": f"crash rc={p.returncode}", "status": "crash", "stderr": p.stderr[-300:]}
+    return json.loads(p.stdout.strip().splitlines()[-1])
+
+
 def _run_result(setup: list[str], query: str, pre: list[str], python: str, dev_site: str = "") -> dict:
     try:
         p = subprocess.run([python, "-c", RESULT_CHILD, "x", dev_site], input=json.dumps({"setup": setup, "query": query, "pre": pre}),
@@ -249,36 +301,53 @@ def _run_result(setup: list[str], query: str, pre: list[str], python: str, dev_s
     return json.loads(p.stdout.strip().splitlines()[-1])
 
 
-def split_diff_script(sql: str) -> tuple[list[str], list[str], str]:
+def config_stmt(engine: str = "duckdb") -> re.Pattern:
+    if engine == "duckdb":
+        return CONFIG_STMT
+    import engines
+    return engines.load(engine).config_stmt
+
+
+def split_diff_script(sql: str, engine: str = "duckdb") -> tuple[list[str], list[str], str]:
     """(alternative-config statements, setup statements, compared query) of a gen_runner config_diff script:
     leading SET/PRAGMA lines are the configuration the result differed in, the last statement is the compared query."""
     stmts = split(sql)
     alt: list[str] = []
-    if stmts and CONFIG_STMT.match(stmts[0]):
+    if stmts and config_stmt(engine).match(stmts[0]):
         alt.append(stmts.pop(0))
     if not stmts:
         return alt, [], ""
     return alt, stmts[:-1], stmts[-1]
 
 
-def verify_diff(sql: str, dev_site: str = "", alt: list[str] | None = None) -> dict:
+def verify_diff(sql: str, dev_site: str = "", alt: list[str] | None = None, engine: str = "duckdb") -> dict:
     """Verdict for a wrong-result candidate.
     wrong_result      default and alternative config each give the same rows twice, and the two differ
     nondeterministic  a configuration disagrees with itself (unordered LIMIT, ties, races): not a finding as is
     not_reproducible  alone, both configurations agree
-    `suspect` names the side that disagrees with the all-optimizers-off vote (the side that is probably wrong)."""
-    alt_found, setup, query = split_diff_script(sql)
+    `suspect` names the side that disagrees with the all-optimizers-off vote (the side that is probably wrong).
+    For an engine other than DuckDB the replay goes through engines/ and `dev_site` is ignored: those engines are
+    fuzzed on their master nightly already."""
+    alt_found, setup, query = split_diff_script(sql, engine)
     alt = alt if alt is not None else alt_found
     py = sys.executable
     if not query or not alt:
         return {"verdict": "verify_error", "signature": "no query or no alternative configuration in the script", "fixed_in_dev": False}
-    optimizers = subprocess.run([py, "-c", "import duckdb;print(','.join(r[0] for r in duckdb.connect().execute('select name from duckdb_optimizers()').fetchall()))"],
-                                capture_output=True, text=True).stdout.strip()
-    d1, d2 = _run_result(setup, query, [], py), _run_result(setup, query, [], py)
-    a1, a2 = _run_result(setup, query, alt, py), _run_result(setup, query, alt, py)
-    noopt = _run_result(setup, query, [f"SET disabled_optimizers='{optimizers}'"], py)
+    if engine == "duckdb":
+        optimizers = subprocess.run([py, "-c", "import duckdb;print(','.join(r[0] for r in duckdb.connect().execute('select name from duckdb_optimizers()').fetchall()))"],
+                                    capture_output=True, text=True).stdout.strip()
+        run = lambda pre: _run_result(setup, query, pre, py)                                       # noqa: E731
+        all_off = [f"SET disabled_optimizers='{optimizers}'"]
+    else:
+        import engines
+        run = lambda pre: _run_engine(engine, {"mode": "result", "setup": setup, "query": query, "pre": pre})   # noqa: E731
+        all_off = engines.load(engine).all_off()
+        dev_site = ""
+    d1, d2 = run([]), run([])
+    a1, a2 = run(alt), run(alt)
+    noopt = run(all_off) if all_off else {}
     key = lambda r: r.get("rows", r.get("error"))                          # noqa: E731
-    out = {"kind": "wrong_result", "alt": alt, "query": query, "wheel_version": d1.get("version"),
+    out = {"kind": "wrong_result", "engine": engine, "alt": alt, "query": query, "wheel_version": d1.get("version"),
            "rows_default": len(d1.get("rows", [])), "rows_alt": len(a1.get("rows", [])),
            "example_default": (d1.get("rows") or [d1.get("error")])[:3], "example_alt": (a1.get("rows") or [a1.get("error")])[:3]}
     if key(d1) != key(d2) or key(a1) != key(a2):
@@ -299,11 +368,16 @@ def verify_diff(sql: str, dev_site: str = "", alt: list[str] | None = None) -> d
         out["dev_version"] = dd.get("version")
         out["fixed_in_dev"] = key(dd) == key(da) and key(dd) == key(noopt)
     out["signature"] = f"{out['verdict']} [{' ; '.join(alt)}] default {out['rows_default']} rows vs {out['rows_alt']} rows"
-    out["registry"] = match_registry_diff(sql, alt) if out["verdict"] in ("wrong_result", "error_diff") else []
+    out["registry"] = match_registry_diff(sql, alt, engine) if out["verdict"] in ("wrong_result", "error_diff") else []
     return out
 
 
-def match_registry_diff(script: str, alt: list[str]) -> list[dict]:
+def registry_path(engine: str = "duckdb") -> Path:
+    """known_issues.json is DuckDB's registry; another engine has its own known_issues_<engine>.json next to it."""
+    return KNOWN_ISSUES_PATH if engine == "duckdb" else KNOWN_ISSUES_PATH.with_name(f"known_issues_{engine}.json")
+
+
+def match_registry_diff(script: str, alt: list[str], engine: str = "duckdb") -> list[dict]:
     """Registry match for wrong results (entries with "kind": "wrong_result").
     rediscovery: every `script_regex_all` matches the script (comments removed, strings KEPT: a date_trunc part or a type
                  name lives in a literal) AND the alternative configuration matches `switch_regex` (the difference
@@ -311,7 +385,7 @@ def match_registry_diff(script: str, alt: list[str]) -> list[dict]:
     sibling:     the switch and the entry's `family_regex` (e.g. the function involved) match but the precise shape does not:
                  the same rule may be wrong in a new way, so a human must look"""
     try:
-        reg = json.loads(KNOWN_ISSUES_PATH.read_text())
+        reg = json.loads(registry_path(engine).read_text())
     except (OSError, ValueError):
         return []
     text = re.sub(r"\s+", " ", re.sub(r"/\*.*?\*/|--[^\n]*", " ", script, flags=re.S)).lower()
@@ -325,6 +399,32 @@ def match_registry_diff(script: str, alt: list[str]) -> list[dict]:
         if exact or fam:
             out.append({"issue": k["issue"], "ours": bool(k.get("ours")), "status": k.get("status", ""), "title": k.get("title", ""),
                         "relation": "rediscovery" if exact else "sibling"})
+    return out
+
+
+def verify_engine(sql: str, engine: str, search: bool = False) -> dict:
+    """verify() for an engine other than DuckDB: replay the script in fresh databases, twice as found and once with every
+    optimization off. 'reproduces' when an internal / fatal error (or a crash of the session) comes back."""
+    import engines
+    E = engines.load(engine)
+    stmts = split(sql)
+    runs = {"default": _run_engine(engine, {"mode": "stmts", "stmts": stmts, "pre": []}),
+            "default_again": _run_engine(engine, {"mode": "stmts", "stmts": stmts, "pre": []})}
+    if E.all_off():
+        runs["noopt"] = _run_engine(engine, {"mode": "stmts", "stmts": stmts, "pre": E.all_off()})
+    for r in runs.values():
+        r.setdefault("status", "internal" if r.get("internal") else "ok")
+    bad = [k for k in ("default", "default_again") if runs[k]["status"] in ("internal", "crash", "timeout")]
+    verdict = "reproduces" if len(bad) == 2 else "flaky" if bad else "not_reproducible"
+    msgs = [m for r in runs.values() for m in r.get("internal", [])]
+    msg = msgs[0] if msgs else (runs["default"].get("error", "") if bad else "")
+    out = {"verdict": verdict, "engine": engine, "wheel_version": runs["default"].get("version"), "signature": normalise(msg),
+           "example_message": msg[:240], "frames": [], "fixed_in_dev": False,
+           "runs": {k: {kk: vv for kk, vv in v.items() if kk in ("status", "internal", "version", "stderr")} for k, v in runs.items()},
+           "depends_on": {"optimizers": bool(bad and runs.get("noopt", {}).get("status") == "ok")}}
+    out["registry"] = match_registry(msg, [], sql, out["depends_on"], engine=engine) if bad else []
+    if search and bad and not out["registry"]:
+        out["search_terms"], out["upstream_hits"] = upstream_check(msg, [], repo=E.repo)
     return out
 
 

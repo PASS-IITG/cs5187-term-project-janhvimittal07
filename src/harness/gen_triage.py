@@ -38,41 +38,51 @@ SQL_WORDS = {"select", "cast", "count", "sum", "from", "where", "values", "inser
 
 
 # ---------------------------------------------------------------------------- predicates kept while minimizing
-def _internal_sig(stmts: list[str]) -> str:
+def _internal_sig(stmts: list[str], engine: str = "duckdb") -> str:
+    if engine != "duckdb":
+        r = vf._run_engine(engine, {"mode": "stmts", "stmts": stmts, "pre": []})
+        if r.get("status") in ("crash", "timeout"):
+            return "crash"
+        return vf.normalise(r["internal"][0])[:90] if r.get("internal") else ""
     r = vf.run_wheel(stmts, [], sys.executable)
     if r.get("status") == "crash":
         return "crash"
     return vf.normalise(r["internal"][0])[:90] if r.get("internal") else ""
 
 
-def _diff_holds(stmts: list[str]) -> bool:
-    alt, setup, q = vf.split_diff_script(";\n".join(stmts) + ";")
+def _diff_holds(stmts: list[str], engine: str = "duckdb") -> bool:
+    alt, setup, q = vf.split_diff_script(";\n".join(stmts) + ";", engine)
     if not alt or not q:
         return False
+    if engine != "duckdb":
+        a = vf._run_engine(engine, {"mode": "result", "setup": setup, "query": q, "pre": []})
+        b = vf._run_engine(engine, {"mode": "result", "setup": setup, "query": q, "pre": alt})
+        return a.get("rows", a.get("error")) != b.get("rows", b.get("error"))
     a = vf._run_result(setup, q, [], sys.executable)
     b = vf._run_result(setup, q, alt, sys.executable)
     return a.get("rows", a.get("error")) != b.get("rows", b.get("error"))
 
 
-def minimize(sql: str, kind: str, budget: int = 120) -> str:
+def minimize(sql: str, kind: str, budget: int = 120, engine: str = "duckdb") -> str:
     """Greedy delta reduction: drop whole statements, then rows of multi-row INSERT ... VALUES lists (at most `budget` probes)."""
     stmts = vf.split(sql)
     probes = [0]
     if kind in ERRORY:
-        target = _internal_sig(stmts)
+        target = _internal_sig(stmts, engine)
         if not target:
             return sql
         def holds(ss):
             probes[0] += 1
-            return _internal_sig(ss) == target
+            return _internal_sig(ss, engine) == target
     else:
-        if not _diff_holds(stmts):
+        if not _diff_holds(stmts, engine):
             return sql
         def holds(ss):
             probes[0] += 1
-            return _diff_holds(ss)
-    keep = [s for s in stmts if vf.CONFIG_STMT.match(s)]               # the alternative config stays first
-    body = [s for s in stmts if not vf.CONFIG_STMT.match(s)]
+            return _diff_holds(ss, engine)
+    cfg = vf.config_stmt(engine)
+    keep = [s for s in stmts if cfg.match(s)]                          # the alternative config stays first
+    body = [s for s in stmts if not cfg.match(s)]
     i = 0
     while i < len(body) - 1 and probes[0] < budget:                    # never drop the last statement (the failing query)
         trial = keep + body[:i] + body[i + 1:]
@@ -97,7 +107,13 @@ def minimize(sql: str, kind: str, budget: int = 120) -> str:
 
 
 # ---------------------------------------------------------------------------- main nightly
-def on_main(sql: str, kind: str, signature: str) -> dict:
+def on_main(sql: str, kind: str, signature: str, engine: str = "duckdb") -> dict:
+    if engine != "duckdb":            # these engines are fuzzed on their master nightly: the replay above already ran on it
+        try:
+            import engines
+            return {"status": "fails", "version": engines.load(engine).version(), "note": "target is the master nightly"}
+        except Exception as e:                                          # noqa: BLE001
+            return {"status": "unavailable", "detail": str(e)[:120]}
     try:
         import nightly
         binp = nightly.latest_cli()
@@ -118,7 +134,7 @@ def on_main(sql: str, kind: str, signature: str) -> dict:
 
 
 # ---------------------------------------------------------------------------- upstream search without (usable) error text
-def diff_search(sql: str, rule: str | None, msg: str = "") -> tuple[list[str], list[dict]]:
+def diff_search(sql: str, rule: str | None, msg: str = "", repo: str = "duckdb/duckdb") -> tuple[list[str], list[dict]]:
     stmts = vf.split(sql)
     q = stmts[-1] if stmts else ""
     funcs = [f.lower() for f in FUNC.findall(q) if f.lower() not in SQL_WORDS]
@@ -132,7 +148,7 @@ def diff_search(sql: str, rule: str | None, msg: str = "") -> tuple[list[str], l
     hits: list[dict] = []
     for term in [t for t in terms if len(t) > 6][:3]:
         for kind in ("issues", "prs"):
-            p = vf.subprocess.run(["gh", "search", kind, "--repo", "duckdb/duckdb", term, "--limit", "5", "--sort", "updated",
+            p = vf.subprocess.run(["gh", "search", kind, "--repo", repo, term, "--limit", "5", "--sort", "updated",
                                    "--json", "number,title,state,updatedAt"], capture_output=True, text=True, timeout=90)
             if p.returncode == 0 and p.stdout.strip():
                 hits += [{"kind": kind[:-1], "number": o["number"], "state": o["state"], "title": o["title"][:110], "matched": term}
@@ -149,7 +165,10 @@ def diff_search(sql: str, rule: str | None, msg: str = "") -> tuple[list[str], l
 # ---------------------------------------------------------------------------- one hit
 def triage_hit(h: dict, rule: str | None = None, search: bool = True) -> dict:
     kind, script = h["kind"], h.get("script") or ""
-    out = {"id": h.get("id"), "gen": h.get("gen"), "kind": kind, "config": h.get("config"), "detail": str(h.get("detail", ""))[:200]}
+    engine = h.get("engine") or "duckdb"
+    import engines
+    repo = engines.load(engine).repo
+    out = {"id": h.get("id"), "gen": h.get("gen"), "engine": engine, "kind": kind, "config": h.get("config"), "detail": str(h.get("detail", ""))[:200]}
     if not script:
         out.update(cls="artifact", why="no script (worker-level problem)")
         return out
@@ -157,13 +176,13 @@ def triage_hit(h: dict, rule: str | None = None, search: bool = True) -> dict:
         out.update(cls="low_priority", why="only the switch-off config errors: the optimizer hides an error (upstream accepts this)")
         return out
     if kind in ERRORY:
-        v = vf.verify(script, str(DEV) if DEV.exists() else "")
+        v = (vf.verify(script, str(DEV) if DEV.exists() else "") if engine == "duckdb" else vf.verify_engine(script, engine))
         out.update(verdict=v["verdict"], signature=v.get("signature", ""), message=v.get("example_message", ""), frames=v.get("frames", []),
                    depends_on={k: x for k, x in v.get("depends_on", {}).items() if x}, fixed_in_dev=v.get("fixed_in_dev"),
                    registry=v.get("registry") or [])
         bad = v["verdict"] in ("reproduces", "asan_only")
     else:
-        v = vf.verify_diff(script, str(DEV) if DEV.exists() else "")
+        v = vf.verify_diff(script, str(DEV) if DEV.exists() else "", engine=engine)
         out.update(verdict=v["verdict"], signature=v.get("signature", ""), suspect=v.get("suspect"), fixed_in_dev=v.get("fixed_in_dev"),
                    registry=v.get("registry") or [], rows=(v.get("rows_default"), v.get("rows_alt")),
                    message=str(v.get("example_default") if v.get("suspect") == "default" else v.get("example_alt"))[:200])
@@ -178,15 +197,15 @@ def triage_hit(h: dict, rule: str | None = None, search: bool = True) -> dict:
     if out.get("fixed_in_dev"):
         out["cls"] = "fixed_in_dev"
         return out
-    out["minimized"] = minimize(script, kind)
-    out["main"] = on_main(out["minimized"], kind, out.get("signature", ""))
+    out["minimized"] = minimize(script, kind, engine=engine)
+    out["main"] = on_main(out["minimized"], kind, out.get("signature", ""), engine)
     if out["main"].get("status") == "passes":
         out["cls"] = "fixed_on_main"
         return out
     if search:
-        terms, ups = (vf.upstream_check(out.get("message", ""), out.get("frames", [])) if kind in ERRORY else ([], []))
+        terms, ups = (vf.upstream_check(out.get("message", ""), out.get("frames", []), repo=repo) if kind in ERRORY else ([], []))
         if not terms:
-            terms, ups = diff_search(out["minimized"], rule, out.get("message", ""))
+            terms, ups = diff_search(out["minimized"], rule, out.get("message", ""), repo)
         out["search_terms"], out["upstream"] = terms, ups
     out["cls"] = "sibling" if reg else "candidate_new"
     return out
@@ -199,7 +218,12 @@ def render(t: dict) -> str:
          f"* depends on: {t.get('depends_on') or t.get('config')}", f"* main nightly: {t.get('main')}",
          f"* registry: {', '.join(str(r['issue']) + ' ' + r['relation'] for r in t.get('registry') or []) or 'no match'}",
          f"* upstream search ({t.get('search_terms')}):"] + [f"  * {u['kind']} #{u['number']} ({u['state']}): {u['title']}" for u in (t.get("upstream") or [])[:8]]
-    L += ["", "## Minimized reproducer", "", "```sql", (t.get("minimized") or "").strip(), "```", "",
+    repro = (t.get("minimized") or "").strip()
+    if t.get("engine", "duckdb") != "duckdb":
+        import engines
+        E = engines.load(t["engine"])
+        repro = ";\n".join(E.human_statement(st.strip().rstrip(";")) for st in vf.split(repro)) + (";" if repro else "")
+    L += ["", f"## Minimized reproducer ({t.get('engine', 'duckdb')})", "", "```sql", repro, "```", "",
           "A human must still confirm which side is right, read the rule's code, re-run on the newest nightly, search upstream by hand "
           "and decide whether to file. Nothing has been filed."]
     return "\n".join(L)

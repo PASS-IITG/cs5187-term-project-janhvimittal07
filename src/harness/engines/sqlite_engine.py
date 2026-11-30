@@ -20,6 +20,8 @@ class SQLite(Engine):
                         r"date|time|datetime|julianday|unixepoch|strftime|current_(timestamp|time|date)|group_concat|string_agg)\b",
                         re.I)
 
+    config_stmt = re.compile(r"^\s*PRAGMA\s+\w+\s*=", re.I)
+
     def connect(self, pre):
         import sqlite3
         con = sqlite3.connect(":memory:", isolation_level=None)

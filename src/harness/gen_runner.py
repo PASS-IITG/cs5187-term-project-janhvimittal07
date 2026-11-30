@@ -384,6 +384,7 @@ def run_generator(path: Path, n: int, seed: int, out_dir: Path | None = None, qu
     if engine not in engines.NAMES:
         return {"ok": False, "rejected": [f"META['engine'] {engine!r} is not one of {engines.NAMES}"]}
     sw = switch_statement(target, engine)
+    cfgs = engines.load(engine).configs(sw)
     cases = gen["cases"]
     gen_errors = Counter(c["error"] for c in cases if "error" in c)
     ok_cases = [c for c in cases if "error" not in c and c["queries"]]
@@ -429,18 +430,12 @@ def run_generator(path: Path, n: int, seed: int, out_dir: Path | None = None, qu
                 errs[re.sub(r"\d+", "N", str(info["msg"]))[:110]] += 1
             for f in info["findings"]:
                 script = ";\n".join(case["setup"]) + ";\n" + sql.rstrip(";") + ";\n"
-                if f["config"] == "verify":
-                    script = "PRAGMA enable_verification;\n" + script
-                elif f["config"] == "nocte":
-                    script = "SET delim_join_as_cte=false;\n" + script
-                elif f["config"] == "threads1":
-                    script = "SET threads=1;\n" + script
-                elif f["config"] == "switch_off" and sw:
-                    script = sw + ";\n" + script
+                script = "".join(st + ";\n" for st in cfgs.get(f["config"], ([], True))[0]) + script   # the config it differed in, first
                 hits.append({"kind": f["kind"], "id": f"{name}:{r['case']}:{info['i']}", "config": f["config"], "detail": f["detail"],
-                             "script": script, "gen": name})
+                             "script": script, "gen": name, "engine": engine})
     for pr in problems:
-        hits.append({"kind": pr["kind"], "id": f"{name}:{pr['seed']}", "config": "worker", "detail": pr["detail"], "script": "", "gen": name})
+        hits.append({"kind": pr["kind"], "id": f"{name}:{pr['seed']}", "config": "worker", "detail": pr["detail"], "script": "", "gen": name,
+                     "engine": engine})
     uniq = {}
     for h in hits:
         uniq.setdefault((h["kind"], h["config"], re.sub(r"\d+", "N", h["detail"])[:80]), h)

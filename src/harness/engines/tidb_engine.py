@@ -23,6 +23,17 @@ _BLACKLIST = "-- tidb rule_blacklist: "          # prefix of the pseudo-statemen
 _seq = itertools.count()
 
 
+# logical rules that mysql.opt_rule_blacklist can switch off (optRuleList in pkg/planner/core/optimizer.go at master
+# 51945ff0b9, 2026-11-30). Not in the list: the full-text resolvers and resolve_expand (needed to plan their features at
+# all) and the two statistics hook points (not rewrites). Expression folding during plan building has no switch.
+RULES = ["generate_column_substitute", "column_prune", "result_reorder", "build_keys", "decorrelate", "semi_join_rewrite",
+         "aggregation_eliminate", "skew_distinct_agg_rewrite", "projection_eliminate", "max_min_eliminate",
+         "constant_propagation", "predicate_push_down", "join_key_type_cast", "outer_join_eliminate", "partition_processor",
+         "aggregation_push_down", "derive_topn_from_window", "predicate_simplification", "topn_push_down",
+         "order_aware_join_reorder", "join_reorder", "outer_join_to_semi_join", "correlate", "push_down_sequence",
+         "union_all_eliminate_dual_item", "eliminate_empty_selection"]
+
+
 class _Con:
     def __init__(self, raw, db: str, rules: frozenset):
         self.raw, self.db, self.rules = raw, db, rules
@@ -34,6 +45,7 @@ class TiDB(Engine):
     nondet = re.compile(r"\b(rand|uuid|uuid_short|now|sysdate|curdate|curtime|current_(timestamp|time|date|user)|utc_\w+|"
                         r"unix_timestamp|connection_id|last_insert_id|row_count|found_rows|database|user|version|tidb_\w+|"
                         r"sleep|any_value|group_concat|json_arrayagg|json_objectagg|approx_\w+|bit_\w+_agg)\b", re.I)
+    config_stmt = re.compile(r"^\s*(" + re.escape(_BLACKLIST) + r"|SET\s+SESSION\s+tidb_\w+\s*=)", re.I)
     BASE = ["SET SESSION max_execution_time=20000", "SET SESSION tidb_mem_quota_query=1073741824"]
 
     def __init__(self):
@@ -147,6 +159,15 @@ class TiDB(Engine):
         if switch:
             cfgs["switch_off"] = ([switch], True)
         return cfgs
+
+    def all_off(self):
+        return [_BLACKLIST + r for r in RULES]
+
+    def human_statement(self, stmt):
+        if stmt.startswith(_BLACKLIST):
+            rules = ", ".join(f"('{r.strip()}')" for r in stmt[len(_BLACKLIST):].split(","))
+            return f"INSERT INTO mysql.opt_rule_blacklist VALUES {rules};\nADMIN RELOAD opt_rule_blacklist"
+        return stmt
 
     def switch_statement(self, target):
         if target.get("rule_blacklist"):
