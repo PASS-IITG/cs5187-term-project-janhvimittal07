@@ -1,0 +1,165 @@
+"""TiDB master nightly: fetch the newest build and run it as a standalone server (unistore, no TiKV/PD).
+
+    python harness/tidb_nightly.py update     # download the newest nightly if it is newer than the installed one
+    python harness/tidb_nightly.py start      # start the installed nightly on TIDB_PORT (default 4000) unless one answers
+    python harness/tidb_nightly.py restart | stop | status
+    python harness/tidb_nightly.py ensure     # update, then (re)start so the server runs the newest nightly
+
+Only the master nightly is fuzzed: releases lag master by months, so a release-only wrong result is usually fixed already.
+Builds go to $FUZZ_WORK/engines/tidb-nightly/<build date>/ with a `current` symlink; the server writes its log there.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import signal
+import subprocess
+import sys
+import tarfile
+import time
+import urllib.request
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import runner  # noqa: E402
+
+MIRROR = "https://tiup-mirrors.pingcap.com"
+ROOT = runner.WORK / "engines" / "tidb-nightly"
+CURRENT = ROOT / "current"
+PIDFILE = ROOT / "server.pid"
+PORT = int(os.environ.get("TIDB_PORT", "4000"))
+STATUS_PORT = int(os.environ.get("TIDB_STATUS_PORT", str(PORT + 6080)))
+
+
+def _get(path: str) -> bytes:
+    with urllib.request.urlopen(MIRROR + path, timeout=120) as r:
+        return r.read()
+
+
+def latest() -> dict:
+    """{'version', 'released', 'url'} of the newest linux/amd64 nightly in the tiup mirror."""
+    snap = json.loads(_get("/snapshot.json"))["signed"]["meta"]["/tidb.json"]["version"]
+    plats = json.loads(_get(f"/{snap}.tidb.json"))["signed"]["platforms"]["linux/amd64"]
+    nightly = {k: v for k, v in plats.items() if "nightly" in k}
+    if not nightly:
+        raise RuntimeError("no nightly build in the tiup mirror")
+    k = max(nightly, key=lambda x: nightly[x].get("released", ""))
+    return {"version": k, "released": nightly[k].get("released", ""), "url": nightly[k]["url"]}
+
+
+def installed() -> dict | None:
+    try:
+        return json.loads((CURRENT / "build.json").read_text())
+    except (OSError, ValueError):
+        return None
+
+
+def update() -> tuple[dict, bool]:
+    """Install the newest nightly unless it is installed already. Returns (build, changed)."""
+    new, cur = latest(), installed()
+    if cur and cur.get("released") == new["released"]:
+        return cur, False
+    dest = ROOT / new["released"].replace(":", "")[:15]
+    dest.mkdir(parents=True, exist_ok=True)
+    tgz = dest / "tidb.tar.gz"
+    with urllib.request.urlopen(MIRROR + new["url"], timeout=900) as r, open(tgz, "wb") as fh:
+        shutil.copyfileobj(r, fh)
+    with tarfile.open(tgz) as t:
+        t.extract("tidb-server", dest, filter="data")
+    tgz.unlink()
+    new["git"] = subprocess.run([str(dest / "tidb-server"), "-V"], capture_output=True, text=True).stdout.strip().splitlines()
+    (dest / "build.json").write_text(json.dumps(new, indent=1))
+    tmp = ROOT / "current.tmp"
+    tmp.unlink(missing_ok=True)
+    tmp.symlink_to(dest.name)
+    tmp.replace(CURRENT)
+    return new, True
+
+
+def _answers() -> bool:
+    try:
+        urllib.request.urlopen(f"http://127.0.0.1:{STATUS_PORT}/status", timeout=3).read()
+        return True
+    except OSError:
+        return False
+
+
+def _pid() -> int | None:
+    try:
+        pid = int(PIDFILE.read_text())
+        os.kill(pid, 0)
+        return pid
+    except (OSError, ValueError):
+        return None
+
+
+def start(wait: float = 90) -> None:
+    if _answers():
+        return
+    exe = CURRENT / "tidb-server"
+    if not exe.exists():
+        raise FileNotFoundError(f"{exe} missing: run `tidb_nightly.py update` first")
+    p = subprocess.Popen([str(exe), "-store", "unistore", "-path", "", "-P", str(PORT), "-status", str(STATUS_PORT),
+                          "-log-file", str(CURRENT / "tidb.log")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         start_new_session=True)
+    PIDFILE.write_text(str(p.pid))
+    t0 = time.time()
+    while time.time() - t0 < wait:
+        if _answers():
+            return
+        if p.poll() is not None:
+            raise RuntimeError(f"tidb-server exited with {p.returncode}; see {CURRENT / 'tidb.log'}")
+        time.sleep(1)
+    raise TimeoutError("tidb-server did not answer within %d s" % wait)
+
+
+def stop() -> None:
+    pid = _pid()
+    if pid is None:
+        return
+    os.kill(pid, signal.SIGTERM)
+    for _ in range(30):
+        if _pid() is None:
+            break
+        time.sleep(1)
+    else:
+        os.kill(pid, signal.SIGKILL)
+    PIDFILE.unlink(missing_ok=True)
+
+
+def ensure() -> dict:
+    """The server answers and runs the newest nightly (restarted if a newer one was installed)."""
+    build, changed = update()
+    if changed:
+        stop()
+    start()
+    return build
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("cmd", choices=["update", "start", "stop", "restart", "status", "ensure", "latest"])
+    a = ap.parse_args()
+    if a.cmd == "latest":
+        print(json.dumps(latest(), indent=1))
+    elif a.cmd == "update":
+        build, changed = update()
+        print(("installed " if changed else "up to date: ") + build["version"], build["released"])
+    elif a.cmd == "start":
+        start()
+    elif a.cmd == "stop":
+        stop()
+    elif a.cmd == "restart":
+        stop()
+        start()
+    elif a.cmd == "ensure":
+        print("running", ensure()["released"])
+    if a.cmd in ("status", "start", "restart", "ensure"):
+        print(json.dumps({"installed": installed(), "pid": _pid(), "answers": _answers(), "port": PORT}, indent=1))
+
+
+if __name__ == "__main__":
+    main()
