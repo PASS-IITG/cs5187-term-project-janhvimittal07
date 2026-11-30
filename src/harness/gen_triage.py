@@ -91,7 +91,7 @@ def minimize(sql: str, kind: str, budget: int = 120, engine: str = "duckdb") -> 
         else:
             i += 1
     for idx in range(len(body) - 1):
-        m = re.match(r"(?is)(insert\s+into\s+\S+(?:\s*\([^)]*\))?\s+values\s*)(.*)$", body[idx])
+        m = re.match(r"(?is)(insert\s+(?:ignore\s+)?into\s+\S+(?:\s*\([^)]*\))?\s+values\s*)(.*)$", body[idx])
         if not m:
             continue
         rows = re.findall(r"\((?:[^()']|'(?:[^']|'')*'|\((?:[^()']|'(?:[^']|'')*'|\((?:[^()']|'(?:[^']|'')*')*\))*\))*\)", m.group(2))

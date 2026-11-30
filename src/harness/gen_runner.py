@@ -255,7 +255,7 @@ def run_config(case, pre):
             res.append(("ok", rows))
         except Exception as e:
             k = E.classify(e)
-            res.append((k, type(e).__name__ + ": " + " ".join(str(e).split("\n\nStack Trace")[0].split())[:200]))
+            res.append((k, type(e).__name__ + ": " + E.error_text(Exception(str(e).split("\n\nStack Trace")[0]))[:200]))
     return con, res
 
 for case in d["cases"]:

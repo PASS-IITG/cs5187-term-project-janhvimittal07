@@ -109,7 +109,9 @@ class TiDB(Engine):
 
     # --- execution
     def connect(self, pre):
-        rules = frozenset(s[len(_BLACKLIST):].strip() for s in pre if s.startswith(_BLACKLIST))
+        # a statement split out of a hit script keeps its ';' ("predicate_push_down;" is no rule: the blacklist would silently
+        # do nothing and the replay would compare default with default)
+        rules = frozenset(r.strip() for s in pre if s.startswith(_BLACKLIST) for r in s[len(_BLACKLIST):].strip().rstrip(";").split(","))
         db = f"f{os.getpid()}_{next(_seq)}"
         admin = self._raw()
         try:
@@ -154,6 +156,9 @@ class TiDB(Engine):
         if "runtime error" in m or "panic" in m or "internal error" in m or "index out of range" in m or "nil pointer" in m:
             return "internal"
         return "err"
+
+    def error_text(self, exc):
+        return re.sub(r"\bf\d+_\d+\b", "<db>", " ".join(str(exc).split()))       # each connection has its own database
 
     def version(self):
         c = self._raw()

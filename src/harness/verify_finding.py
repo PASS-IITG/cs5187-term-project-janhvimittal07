@@ -262,7 +262,7 @@ try:
         try:
             out["rows"] = sorted(json.dumps(norm(r)) for r in E.execute(c, d["query"]))
         except Exception as e:
-            out["error"] = type(e).__name__ + ": " + " ".join(str(e).split())[:200]
+            out["error"] = type(e).__name__ + ": " + E.error_text(e)[:200]
     else:
         out.update(internal=[], errors=0, executed=0)
         for st in d["stmts"]:
@@ -270,7 +270,7 @@ try:
                 E.execute(c, st); out["executed"] += 1
             except Exception as e:
                 if E.classify(e) in ("internal", "fatal"):
-                    out["internal"].append(" ".join(str(e).split())[:240])
+                    out["internal"].append(E.error_text(e)[:240])
                 else:
                     out["errors"] += 1
 finally:

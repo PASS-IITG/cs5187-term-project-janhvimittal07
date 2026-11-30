@@ -43,6 +43,10 @@ class Engine:
         """'fatal' (database unusable), 'internal' (assertion / internal error: always a bug) or 'err' (ordinary error)."""
         return "err"
 
+    def error_text(self, exc: BaseException) -> str:
+        """The error message as compared between configurations: anything that differs per connection is masked."""
+        return " ".join(str(exc).split())
+
     def version(self) -> str:
         return "?"
 
