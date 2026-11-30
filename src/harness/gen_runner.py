@@ -49,6 +49,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import devcheck  # noqa: E402
+import engines  # noqa: E402
 import runner  # noqa: E402
 
 WORK = runner.WORK
@@ -192,11 +193,11 @@ def generate_cases(src: str, seeds: list[int]) -> dict:
 # ---------------------------------------------------------------------------- execution (engine judge)
 EXEC_CHILD = r'''
 import json, re, sys, hashlib
-import duckdb
 d = json.load(sys.stdin)
-NONDET = re.compile(r"\b(random|uuid|gen_random_uuid|now|current_(timestamp|time|date)|today|setseed|txid_current|sample|tablesample|"
-                    r"version|getenv|sleep|any_value|arbitrary|first|last|histogram|mode|list|array_agg|string_agg|group_concat|"
-                    r"arg_min|arg_max|min_by|max_by|bitstring_agg|approx_\w+|reservoir_quantile)\b|\busing\s+sample\b", re.I)
+sys.path.insert(0, d["harness"])
+from engines import load
+E = load(d["engine"])
+NONDET = E.nondet
 LIMITY = re.compile(r"\b(limit|offset|top)\b", re.I)
 
 def norm(v):
@@ -207,30 +208,6 @@ def norm(v):
     if isinstance(v, (list, tuple)): return tuple(norm(x) for x in v)
     if isinstance(v, dict): return tuple(sorted((k, norm(x)) for k, x in v.items()))
     return v
-
-def classify(e):
-    m = str(e); n = type(e).__name__
-    if n == "FatalException" or "FATAL Error" in m: return "fatal"
-    if n == "InternalException" or "INTERNAL Error" in m: return "internal"
-    return "err"
-
-def plan_info(con, sql):
-    """(operator-tree signature, expression-level signature) from EXPLAIN (FORMAT JSON); None if EXPLAIN fails.
-    The tree is the shape of the physical plan; the expression-level text additionally contains each operator's details
-    (conditions, projections, aggregates) with digits removed, so rewrites that do not change the operators still show."""
-    try:
-        j = json.loads(con.execute("EXPLAIN (FORMAT JSON) " + sql).fetchall()[0][1])
-    except Exception:
-        return None
-    def tree(n):
-        if isinstance(n, list): return "(" + ",".join(tree(x) for x in n) + ")"
-        ch = n.get("children") or []
-        return n.get("name", "?") + ("[" + ",".join(tree(c) for c in ch) + "]" if ch else "")
-    def full(n):
-        if isinstance(n, list): return "|".join(full(x) for x in n)
-        ei = re.sub(r"\d+", "N", json.dumps(n.get("extra_info", {}), sort_keys=True))
-        return n.get("name", "?") + ei + "[" + "|".join(full(c) for c in (n.get("children") or [])) + "]"
-    return tree(j), full(j), json.dumps(j).lower()
 
 def marker_count(raw, markers):
     """Calls of the rule's marker functions ON A BARE COLUMN in a plan: the column is the first argument (`left(s, 3)`) or the
@@ -245,36 +222,33 @@ def strip_comments(sql):
     return re.sub(r"--[^\n]*|/\*.*?\*/", " ", sql, flags=re.S)
 
 def run_config(case, pre):
-    con = duckdb.connect(":memory:")
-    for s in ["SET max_execution_time=20000", "SET memory_limit='1GB'", "SET threads=2", "SET enable_external_access=false"] + pre:
-        con.execute(s)
-    ok = True
+    con = E.connect(pre)          # a failing base setting or switch is a harness error: let the worker fail loudly
     for s in case["setup"]:
-        try: con.execute(s)
+        try: E.execute(con, s)
         except Exception as e:
+            E.close(con)
             return None
     res = []
     for q in case["queries"]:
         try:
-            rows = sorted((repr(norm(r)) for r in con.execute(q["sql"]).fetchall()))
+            rows = sorted((repr(norm(r)) for r in E.execute(con, q["sql"])))
             res.append(("ok", rows))
         except Exception as e:
-            k = classify(e)
+            k = E.classify(e)
             res.append((k, type(e).__name__ + ": " + " ".join(str(e).split("\n\nStack Trace")[0].split())[:200]))
     return con, res
 
 for case in d["cases"]:
     print(json.dumps({"at": case["seed"]}), flush=True)
-    cfgs = {"default": []}
-    cfgs["nocte"] = ["SET delim_join_as_cte=false"]
-    cfgs["threads1"] = ["SET threads=1"]
-    cfgs["verify"] = ["PRAGMA enable_verification"]
     sw = d["switch"]
-    if sw: cfgs["switch_off"] = [sw]
+    cfgs = E.configs(sw)
+    compared = {name for name, (_, cmp) in cfgs.items() if cmp and name != "default"}
     runs = {}
-    for name, pre in cfgs.items():
+    for name, (pre, _) in cfgs.items():
         r = run_config(case, pre)
         if r is None:
+            for c, _ in runs.values():
+                E.close(c)
             runs = None; break
         runs[name] = r
     if runs is None:
@@ -287,10 +261,10 @@ for case in d["cases"]:
         info = {"i": i, "status": st, "msg": val if st != "ok" else "", "reach": None, "sig": None}
         # plan shape (always) and reach (only with a switch): does the plan change when the target switch is flipped?
         if st == "ok":
-            a = plan_info(con, q["sql"])
+            a = E.plan(con, q["sql"])
             info["sig"] = hashlib.md5(a[0].encode()).hexdigest()[:10] if a else None
             if sw:
-                b = plan_info(runs["switch_off"][0], q["sql"])
+                b = E.plan(runs["switch_off"][0], q["sql"])
                 info["reach"] = bool(a and b and a[1] != b[1])
                 info["reach_tree"] = bool(a and b and a[0] != b[0])
                 # rule-level reach: the rule's marker function is rewritten away (fewer calls with the rewriter on than off).
@@ -311,7 +285,7 @@ for case in d["cases"]:
         info["comparable"] = bool(comparable and st == "ok")
         if comparable and st == "ok":
             for name, (c, res) in runs.items():
-                if name in ("default", "verify"): continue
+                if name not in compared: continue
                 s2, v2 = res[i]
                 if s2 == "ok" and v2 != val:
                     findings.append({"kind": "config_diff", "config": name, "detail": "default %d rows %s | %s %d rows %s" % (len(val), val[:2], name, len(v2), v2[:2])})
@@ -325,6 +299,8 @@ for case in d["cases"]:
                 findings.append({"kind": "error_diff", "config": "switch_off", "detail": "default %s | switch_off ok %d rows" % (str(val)[:100], len(v2))})
         info["findings"] = findings
         out["queries"].append(info)
+    for c, _ in runs.values():
+        E.close(c)
     print(json.dumps(out), flush=True)
 print(json.dumps({"done": True}), flush=True)
 '''
@@ -352,24 +328,20 @@ def quality_verdict(*, nq: int, nvalid: int, templates: int, shapes: int, cases:
     return flags, warns
 
 
-def switch_statement(target: dict) -> str:
-    if target.get("optimizer"):
-        return f"SET disabled_optimizers='{target['optimizer']}'"
-    if target.get("setting") == "delim_join_as_cte":
-        return "SET delim_join_as_cte=false"
-    if target.get("setting"):
-        return f"SET {target['setting']}={target.get('off_value', 'false')}"
-    return ""
+def switch_statement(target: dict, engine: str = "duckdb") -> str:
+    return engines.load(engine).switch_statement(target)
 
 
-def execute(cases: list[dict], switch: str, timeout: float = 900.0, markers: list[str] | None = None) -> tuple[list[dict], list[dict]]:
+def execute(cases: list[dict], switch: str, timeout: float = 900.0, markers: list[str] | None = None,
+            engine: str = "duckdb") -> tuple[list[dict], list[dict]]:
     """Run cases in worker processes (crash-isolated). Returns (per-case results, worker-level problems)."""
     results: list[dict] = []
     problems: list[dict] = []
     todo = [c for c in cases if "error" not in c]
     while todo:
         try:
-            p = subprocess.run([str(devcheck.DEV_PY), "-I", "-c", EXEC_CHILD], input=json.dumps({"cases": todo, "switch": switch, "markers": markers or []}),
+            p = subprocess.run([str(devcheck.DEV_PY), "-I", "-c", EXEC_CHILD], input=json.dumps({"cases": todo, "switch": switch, "markers": markers or [],
+                                                                                     "engine": engine, "harness": str(HERE)}),
                                capture_output=True, text=True, timeout=timeout)
             out, rc, hung = p.stdout, p.returncode, False
         except subprocess.TimeoutExpired as e:
@@ -408,13 +380,16 @@ def run_generator(path: Path, n: int, seed: int, out_dir: Path | None = None, qu
     meta = gen.get("meta") or {}
     name = re.sub(r"[^\w-]", "_", str(meta.get("name") or path.stem))
     target = meta.get("target") or {}
-    sw = switch_statement(target)
+    engine = str(meta.get("engine") or "duckdb")
+    if engine not in engines.NAMES:
+        return {"ok": False, "rejected": [f"META['engine'] {engine!r} is not one of {engines.NAMES}"]}
+    sw = switch_statement(target, engine)
     cases = gen["cases"]
     gen_errors = Counter(c["error"] for c in cases if "error" in c)
     ok_cases = [c for c in cases if "error" not in c and c["queries"]]
     rule = target.get("rule")
     markers = [m for m in (target.get("marker") or []) if isinstance(m, str) and re.fullmatch(r"[A-Za-z_]\w*", m)] if rule else []
-    results, problems = execute(ok_cases, sw, markers=markers)
+    results, problems = execute(ok_cases, sw, markers=markers, engine=engine)
     by_seed = {c["seed"]: c for c in ok_cases}
     out_dir = out_dir or OUT / name
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -496,7 +471,7 @@ def run_generator(path: Path, n: int, seed: int, out_dir: Path | None = None, qu
         # for a rule target reach_rate IS the rule-level reach (marker rewritten away); expr_reach_rate is the generic signal
         "reach_queries": nrule if rule else nreach,
         "reach_rate": round((nrule if rule else nreach) / nvalid, 3) if (nvalid and sw) else None,
-        "expr_reach_rate": round(nreach / nvalid, 3) if (nvalid and sw) else None, "rule": rule, "markers": markers,
+        "expr_reach_rate": round(nreach / nvalid, 3) if (nvalid and sw) else None, "rule": rule, "markers": markers, "engine": engine,
         "distinct_plan_signatures": len(sigs), "hits_total": len(hits), "hits_unique": len(uniq),
         "hit_kinds": dict(Counter(h["kind"] for h in uniq.values())), "worker_problems": problems[:3],
         "top_errors": errs.most_common(6), "examples": examples, "has_switch": bool(sw), "seed": seed,
