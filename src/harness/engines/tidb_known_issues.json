@@ -1,0 +1,76 @@
+[
+ {
+  "issue": 73149,
+  "ours": false,
+  "kind": "wrong_result",
+  "status": "open, filed 2026-11-14 by another contributor; fix PR #73186 open (not merged on 2026-12-01)",
+  "title": "YEAR column: constant propagation re-adjusts a shared constant in place (AdjustYear writes 1..99 -> 2001..2099 / 70..99 -> 1970..1999 into a Constant that the original condition also uses)",
+  "switch_regex": "predicate_push_down|constant_propagation",
+  "script_regex_all": [
+   "\\byear\\b\\s*[,)]",
+   "=\\s*\\d{1,2}\\b|\\b\\d{1,2}\\s*="
+  ],
+  "family_regex": "\\byear\\b\\s*[,)]"
+ },
+ {
+  "issue": 60736,
+  "ours": false,
+  "kind": "wrong_result",
+  "status": "open since 2025-04-23 (related: #58732 FLOAT/DOUBLE comparison, open)",
+  "title": "CAST(x AS FLOAT) keeps double precision instead of rounding to float32: a FLOAT column or MIN() of the cast compares unequal to CAST(0.1 AS FLOAT)",
+  "switch_regex": ".",
+  "script_regex_all": [
+   "cast\\s*\\([^()]*\\bas\\s+float\\s*\\)"
+  ],
+  "family_regex": "\\bas\\s+float\\b"
+ },
+ {
+  "issue": 73973,
+  "ours": true,
+  "kind": "wrong_result",
+  "status": "open, filed 2026-12-01 by us (prabh1512); found by tidb1 2026-11-30",
+  "title": "x NOT IN (subquery) evaluated by Apply returns 1 instead of NULL when the comparison needs a cast and the subquery yields NULL",
+  "switch_regex": "decorrelate|.",
+  "script_regex_all": [
+   "\\bnot\\s+in\\s*\\(\\s*select\\b"
+  ],
+  "family_regex": "\\bnot\\s+in\\s*\\(\\s*select\\b"
+ },
+ {
+  "issue": 73974,
+  "ours": true,
+  "kind": "wrong_result",
+  "status": "open, filed 2026-12-01 by us (prabh1512); neighbour of #66619 (fixed by #66809); found by tidb1",
+  "title": "expression over an aggregate decorrelated onto the null-extended side: value NULL but IS NULL folded to false (scalar COUNT/HAVING subquery, LEFT JOIN LATERAL)",
+  "switch_regex": "decorrelate",
+  "script_regex_all": [
+   "\\bis\\s+null\\b|<=>",
+   "\\b(count|sum|bit_and|bit_or|bit_xor|max|min|avg)\\s*\\([^)]*\\)\\s*[-+*/]"
+  ],
+  "family_regex": "\\b(count|sum|bit_and|bit_or|bit_xor|max|min|avg)\\s*\\([^)]*\\)\\s*[-+*/]"
+ },
+ {
+  "issue": 73977,
+  "ours": true,
+  "kind": "internal",
+  "status": "open, filed 2026-12-01 by us (prabh1512); needs column_prune blacklisted; related #53692",
+  "title": "runtime error: index out of range [1] with length 0 for ORDER BY NULL, a, id LIMIT n with column_prune disabled",
+  "message_regex": "index out of range \\[\\d+\\] with length 0",
+  "shape_all": [
+   "order\\s+by\\s+null\\s*,"
+  ]
+ },
+ {
+  "issue": 73680,
+  "ours": false,
+  "kind": "wrong_result",
+  "status": "open (fix PR #73732 open, 2026-12-01). Our variant (column_prune disabled, correlated subquery on the right side's USING column) not reported yet",
+  "title": "JOIN ... USING: a qualified column of the right side (t3.a) resolves wrongly in a subquery after a rewrite (variant: NULL when column_prune is disabled)",
+  "switch_regex": ".",
+  "script_regex_all": [
+   "\\busing\\s*\\(",
+   "\\(\\s*select\\b"
+  ],
+  "family_regex": "\\busing\\s*\\("
+ }
+]

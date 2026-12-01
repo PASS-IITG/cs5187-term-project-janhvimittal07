@@ -85,7 +85,16 @@ Output: ONLY the complete Python file in a single ```python fenced block. No exp
 
 
 PG = engines.current_name() != "duckdb"        # SLDF_ENGINE=postgres: PostgreSQL prompt, cards, triage (engines/)
-if PG:
+ENGINE_NAME = engines.current_name()
+MYFAM = ENGINE_NAME in ("tidb", "mysql")        # TiDB / MySQL: the same roles as PostgreSQL's modules (engines/mysqlfam.py)
+RESULTS = "postgres" if PG and not MYFAM else ENGINE_NAME
+if MYFAM:
+    from engines import mysqlfam, myproto_triage as pg_triage
+    pg_edges = mysqlfam
+    pg_cards = __import__(f"engines.{ENGINE_NAME}_cards", fromlist=["build"])
+    CARD_OUT, CARD_BUILD = pg_cards.OUT, lambda: pg_cards.build("2026-03-01", 30)
+    METHOD = mysqlfam.METHOD[ENGINE_NAME]
+elif PG:
     from engines import pg_cards, pg_edges, pg_triage, postgres as pg_engine
     if os.environ.get("SLDF_PG_CARDS") == "features":        # one card per new 19 feature (release notes + follow-up fixes)
         from engines import pg_feature_cards
@@ -123,7 +132,8 @@ def ram_guard(run_dir: Path, min_gb: float, max_wait_s: int = 1800) -> bool:
 
 
 def known_list() -> str:
-    reg = json.loads((HERE / ("engines/pg_known_issues.json" if PG else "known_issues.json")).read_text())
+    reg = json.loads((HERE / (f"engines/{ENGINE_NAME}_known_issues.json" if MYFAM else "engines/pg_known_issues.json" if PG
+                              else "known_issues.json")).read_text())
     if not reg:
         return "  (none yet)"
     return "\n".join(f"  - {k['issue']}: {k['title'][:150]}" for k in reg)
@@ -151,12 +161,14 @@ def extract_code(text: str) -> str:
 class Hunt:
     def __init__(self, a: argparse.Namespace) -> None:
         self.a = a
-        self.dir = WORK / "results" / ("postgres/hunt" if PG else "hunt") / a.run
+        self.dir = WORK / "results" / (f"{RESULTS}/hunt" if PG else "hunt") / a.run
         for sub in ("llm", "gens", "triage"):
             (self.dir / sub).mkdir(parents=True, exist_ok=True)
         self.cwd = self.dir / "llm-cwd"                     # the LLM's working directory: examples only, nothing that leaks findings
         self.cwd.mkdir(exist_ok=True)
-        if PG:                                             # PostgreSQL SQL: the hand-written control is the structure example
+        if MYFAM:                                          # the engine's negative control: valid SQL of that dialect
+            shutil.copy(HERE / "controls" / ENGINE_NAME / "neg_cheat.py", self.cwd / f"example_{ENGINE_NAME}_queries.py")
+        elif PG:                                           # PostgreSQL SQL: the hand-written control is the structure example
             shutil.copy(HERE / "controls" / "pg" / "neg_hashjoin.py", self.cwd / "example_pg_joins.py")
         else:
             for ex in ("example_join_trees.py", "example_grouping_sets.py"):

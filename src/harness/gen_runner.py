@@ -195,8 +195,11 @@ print(json.dumps({"meta": env.get("META"), "cases": out}))
 def generate_cases(src: str, seeds: list[int]) -> dict:
     import edge_values
     edges = edge_values.EDGES
-    if engines.current_name() != "duckdb":
-        from engines import pg_edges                      # the only other engine so far
+    if engines.current_name() in ("tidb", "mysql"):
+        from engines import mysqlfam                      # MySQL-protocol engines: MySQL type literals
+        edges = mysqlfam.EDGES
+    elif engines.current_name() != "duckdb":
+        from engines import pg_edges
         edges = pg_edges.EDGES
     p = subprocess.run([sys.executable, "-I", "-c", GEN_CHILD], input=json.dumps({"src": src, "seeds": seeds, "builtins": SAFE_BUILTINS, "edges": edges,
                                                                                "imports": sorted(ALLOWED_IMPORTS)}),

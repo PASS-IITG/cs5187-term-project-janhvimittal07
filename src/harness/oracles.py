@@ -28,8 +28,35 @@ from sqlglot import exp
 CMP = ["=", "<", ">", "<=", ">=", "<>"]
 
 
+MYSQL_LIKE = ("mysql", "tidb")
+
+
+def _sg(dialect: str) -> str:
+    """The sqlglot dialect: sqlglot has no TiDB dialect; TiDB parses MySQL syntax."""
+    return "mysql" if dialect == "tidb" else dialect
+
+
+def _mysql_cast_target(typ: str) -> str | None:
+    """MySQL / TiDB CAST() accepts only a few target types; None = leave the literal uncast (MySQL compares it by type)."""
+    t = typ.lower()
+    if "unsigned" in t:
+        return "UNSIGNED"
+    for k, target in (("bigint", "SIGNED"), ("tinyint", "SIGNED"), ("smallint", "SIGNED"), ("mediumint", "SIGNED"),
+                      ("int", "SIGNED"), ("decimal", typ.upper().replace("UNSIGNED", "").strip()), ("double", "DOUBLE"),
+                      ("float", "FLOAT"), ("datetime", "DATETIME(6)"), ("timestamp", "DATETIME(6)"), ("date", "DATE"),
+                      ("time", "TIME(6)"), ("json", "JSON"), ("year", "YEAR"), ("bit", "UNSIGNED")):
+        if t.startswith(k):
+            return target
+    if any(k in t for k in ("char", "text", "enum", "set", "blob", "binary")):
+        return "CHAR"
+    return None
+
+
 def _lit(v: str, typ: str, dialect: str) -> str:
     q = "'" + v.replace("'", "''") + "'"
+    if dialect in MYSQL_LIKE:                    # TiDB and MySQL: CAST(... AS VARCHAR(n)) / INTEGER are not valid targets
+        target = _mysql_cast_target(typ)
+        return f"CAST({q} AS {target})" if target else q
     return f"CAST({q} AS {typ})"
 
 
@@ -40,6 +67,8 @@ def _pred(rng: random.Random, col: str, typ: str, values: list, dialect: str) ->
         return f"({col} IS NULL)"
     v = rng.choice(vals)
     if r < 0.2:
+        if dialect in MYSQL_LIKE:                # no IS DISTINCT FROM: NULL-safe equality <=> negated
+            return f"(NOT ({col} <=> {_lit(v, typ, dialect)}))"
         return f"({col} IS DISTINCT FROM {_lit(v, typ, dialect)})"
     return f"({col} {rng.choice(CMP)} {_lit(v, typ, dialect)})"
 
@@ -70,7 +99,10 @@ def tlp_wrap(sql: str, out_types: list[str], out_rows: list[tuple], rng: random.
                                                                                         "tsvector", "tsquery", "bytea", "blob", "bit", "unknown"))]
     if not usable:
         return []
-    base = f"SELECT * FROM ({strip(sql)}) AS s({', '.join(cols)})"
+    if dialect == "tidb":                        # TiDB has no derived-table column list; a CTE column list is equivalent
+        base = f"WITH s({', '.join(cols)}) AS ({strip(sql)}) SELECT * FROM s"
+    else:
+        base = f"SELECT * FROM ({strip(sql)}) AS s({', '.join(cols)})"
     preds = []
     for _ in range(2):
         i = rng.choice(usable)
@@ -104,7 +136,7 @@ def base_tables(t: exp.Select) -> list[tuple[str, str]]:
 def tlp_where(sql: str, catalog: dict, samples: dict, rng: random.Random, dialect: str) -> list[dict]:
     """catalog: table -> [(column, type)]; samples: (table, column) -> [text values]."""
     try:
-        t = sqlglot.parse_one(strip(sql), read=dialect)
+        t = sqlglot.parse_one(strip(sql), read=_sg(dialect))
     except Exception:  # noqa: BLE001
         return []
     if not _plain_select(t):
@@ -114,9 +146,9 @@ def tlp_where(sql: str, catalog: dict, samples: dict, rng: random.Random, dialec
     q0 = t.copy()
     q0.set("where", None)
     q0.set("order", None)
-    base = q0.sql(dialect=dialect)
+    base = q0.sql(dialect=_sg(dialect))
     if w is not None:
-        own = w.this.sql(dialect=dialect)
+        own = w.this.sql(dialect=_sg(dialect))
         checks.append({"oracle": "tlp_where_own", "whole": base, "parts": _partitions(base, f"({own})"), "p": own})
     tabs = [(tn, al) for tn, al in base_tables(t) if catalog.get(tn.lower())]
     if tabs:
@@ -125,20 +157,20 @@ def tlp_where(sql: str, catalog: dict, samples: dict, rng: random.Random, dialec
         p = _pred(rng, f"{al}.{col}", typ, samples.get((tn.lower(), col), []), dialect)
         whole = t.copy()
         whole.set("order", None)
-        wsql = whole.sql(dialect=dialect)
+        wsql = whole.sql(dialect=_sg(dialect))
         parts = []
         for part in (p, f"NOT {p}", f"({p}) IS NULL"):
             x = t.copy()
             x.set("order", None)
-            x = x.where(part, dialect=dialect, copy=False)        # ANDs with the existing WHERE
-            parts.append(x.sql(dialect=dialect))
+            x = x.where(part, dialect=_sg(dialect), copy=False)        # ANDs with the existing WHERE
+            parts.append(x.sql(dialect=_sg(dialect)))
         checks.append({"oracle": "tlp_where", "whole": wsql, "parts": parts, "p": p})
     return checks
 
 
 def norec(sql: str, dialect: str) -> list[dict]:
     try:
-        t = sqlglot.parse_one(strip(sql), read=dialect)
+        t = sqlglot.parse_one(strip(sql), read=_sg(dialect))
     except Exception:  # noqa: BLE001
         return []
     if not isinstance(t, exp.Select) or not t.args.get("from_") or not t.args.get("where") or t.args.get("with"):
@@ -154,7 +186,7 @@ def norec(sql: str, dialect: str) -> list[dict]:
     opt = core.copy().select(exp.Count(this=exp.Star()), copy=False).where(w.copy(), copy=False)
     case = exp.Case(ifs=[exp.If(this=w.copy(), true=exp.Literal.number(1))], default=exp.Literal.number(0))
     ref = core.copy().select(exp.Sum(this=case), copy=False)
-    return [{"oracle": "norec", "opt": opt.sql(dialect=dialect), "ref": ref.sql(dialect=dialect), "p": w.sql(dialect=dialect)}]
+    return [{"oracle": "norec", "opt": opt.sql(dialect=_sg(dialect)), "ref": ref.sql(dialect=_sg(dialect)), "p": w.sql(dialect=_sg(dialect))}]
 
 
 
@@ -163,6 +195,6 @@ def roundtrip(sql: str, dialect: str) -> str | None:
     sqlglot; the executors run this rendering next to the original and skip those two oracles when the rows differ, so a
     rendering that changes the meaning (e.g. ROW(..) IS NOT NULL -> NOT ROW(..) IS NULL) can never become a finding."""
     try:
-        return sqlglot.parse_one(strip(sql), read=dialect).sql(dialect=dialect)
+        return sqlglot.parse_one(strip(sql), read=_sg(dialect)).sql(dialect=_sg(dialect))
     except Exception:  # noqa: BLE001
         return None

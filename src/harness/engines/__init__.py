@@ -41,4 +41,7 @@ def get(name: str | None = None) -> Engine:
     if name in ("postgres", "postgresql", "pg"):
         from engines import postgres
         return postgres.ENGINE
-    raise ValueError(f"unknown engine {name!r} (known: duckdb, postgres)")
+    if name in ("tidb", "mysql"):
+        from engines import mysqlfam
+        return mysqlfam.TIDB if name == "tidb" else mysqlfam.MYSQL
+    raise ValueError(f"unknown engine {name!r} (known: duckdb, postgres, tidb, mysql)")
