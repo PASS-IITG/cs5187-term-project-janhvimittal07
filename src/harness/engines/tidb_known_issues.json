@@ -72,5 +72,18 @@
    "\\(\\s*select\\b"
   ],
   "family_regex": "\\busing\\s*\\("
+ },
+ {
+  "issue": 71545,
+  "ours": false,
+  "kind": "wrong_result",
+  "status": "open (family also 72291, 72928); tidb2 re-found it 2026-12-01 via constant_propagation",
+  "title": "DECIMAL division keeps a scale rounded up to a 9-digit word: c/3 displays 0.333333 but compares unequal to 0.333333; constant propagation changes the literal's scale",
+  "switch_regex": ".",
+  "script_regex_all": [
+   "decimal",
+   "\\w\\s*/\\s*\\d"
+  ],
+  "family_regex": "\\bdecimal\\b.*\\s/\\s"
  }
 ]
