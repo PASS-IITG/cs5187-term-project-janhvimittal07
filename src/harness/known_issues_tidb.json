@@ -22,7 +22,7 @@
   "script_regex_all": [
    "cast\\s*\\([^()]*\\bas\\s+float\\s*\\)"
   ],
-  "family_regex": "\\bas\\s+float\\b|\\bfloat\\b"
+  "family_regex": "\\bas\\s+float\\b"
  },
  {
   "issue": "draft:tidb-not-in-apply-cast-null",
@@ -41,12 +41,12 @@
   "ours": true,
   "kind": "wrong_result",
   "status": "candidate, NOT filed (docs/upstream-drafts/tidb-scalar-subquery-having-is-null-folded.md); neighbour of #66619 (fixed by #66809)",
-  "title": "scalar subquery selecting an expression over COUNT with HAVING: value NULL but IS NULL folded to false after decorrelation",
+  "title": "expression over an aggregate decorrelated onto the null-extended side: value NULL but IS NULL folded to false (scalar COUNT/HAVING subquery, LEFT JOIN LATERAL)",
   "switch_regex": "decorrelate",
   "script_regex_all": [
-   "\\bhaving\\b",
-   "\\bcount\\s*\\("
+   "\\bis\\s+null\\b|<=>",
+   "\\b(count|sum|bit_and|bit_or|bit_xor|max|min|avg)\\s*\\([^)]*\\)\\s*[-+*/]"
   ],
-  "family_regex": "\\(\\s*select\\s+[^()]*count\\s*\\([^)]*\\)[^()]*\\bhaving\\b"
+  "family_regex": "\\b(count|sum|bit_and|bit_or|bit_xor|max|min|avg)\\s*\\([^)]*\\)\\s*[-+*/]"
  }
 ]

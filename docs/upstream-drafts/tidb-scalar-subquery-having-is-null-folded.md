@@ -1,4 +1,4 @@
-# DRAFT (not filed): `s IS NULL` is false although `s` is NULL — scalar COUNT/HAVING subquery after decorrelation
+# DRAFT (not filed): `x IS NULL` is false although `x` is NULL — expression over an aggregate after decorrelation (scalar COUNT/HAVING subquery, LEFT JOIN LATERAL)
 
 Target: pingcap/tidb. Found by the rule-targeted hunt `tidb1` (target rule `decorrelate`, round 3) on 2026-12-01 and
 verified by hand on an isolated server. It is a neighbour of #66619 (closed 2026-03-11, fix PR #66809 "return NULL for
@@ -39,6 +39,22 @@ NULL  0
 
 The same row reports `s` = NULL and `s IS NULL` = 0. With the `decorrelate` rule disabled (or `NO_DECORRELATE()`), both
 queries are correct.
+
+## 3b. Same bug without HAVING: LEFT JOIN LATERAL
+
+```sql
+CREATE TABLE o(g INT); CREATE TABLE i(j INT, v INT); INSERT INTO o VALUES (1);
+SELECT l.c1, l.c1 IS NULL
+FROM o LEFT JOIN LATERAL (SELECT count(*) + 0 AS c1 FROM i WHERE i.j = o.g GROUP BY i.j) l ON TRUE;
+-- master: NULL 0   expected (and with decorrelate disabled): NULL 1
+SELECT o.g FROM o LEFT JOIN LATERAL (SELECT count(*) + 0 AS c1 FROM i WHERE i.j = o.g GROUP BY i.j) l ON TRUE
+WHERE l.c1 IS NULL;
+-- master: empty    expected: 1
+```
+
+Also with `bit_and(i.v) + 0`. A bare `count(*) AS c1` is correct. So the common cause looks like: after decorrelation,
+an expression over an aggregate that ends up on the null-extended side of an outer join (or behind #66809's
+NULL-ifying projection) keeps a NOT NULL type, and `IS NULL` on it is folded to false.
 
 ## 4. Observations
 
