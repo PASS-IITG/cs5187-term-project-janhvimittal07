@@ -1,4 +1,4 @@
-# DRAFT (not filed): `x IS NULL` is false although `x` is NULL — expression over an aggregate after decorrelation (scalar COUNT/HAVING subquery, LEFT JOIN LATERAL)
+# FILED as pingcap/tidb#73974 (2026-12-01): `x IS NULL` is false although `x` is NULL — expression over an aggregate after decorrelation (scalar COUNT/HAVING subquery, LEFT JOIN LATERAL)
 
 Target: pingcap/tidb. Found by the rule-targeted hunt `tidb1` (target rule `decorrelate`, round 3) on 2026-12-01 and
 verified by hand on an isolated server. It is a neighbour of #66619 (closed 2026-03-11, fix PR #66809 "return NULL for
@@ -75,9 +75,6 @@ UTC Build Time: 2026-11-30 14:21:15
 Store: unistore
 ```
 
-## Before filing (checklist)
+## Filed
 
-- [ ] Re-run on the newest nightly (`src/harness/tidb_nightly.py ensure`).
-- [ ] Search open and closed issues and PRs again by hand (decorrelate, COUNT, HAVING, IS NULL, nullable flag).
-- [ ] Reference #66619 / #66809 in the report.
-- [ ] The person filing decides; nothing is filed automatically.
+pingcap/tidb#73974, 2026-12-01, after re-running on the nightly at 8024cc8885 and a final upstream search.

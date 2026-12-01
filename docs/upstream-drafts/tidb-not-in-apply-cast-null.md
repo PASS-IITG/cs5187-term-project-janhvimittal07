@@ -1,4 +1,4 @@
-# DRAFT (not filed): `x NOT IN (subquery)` returns 1 instead of NULL when evaluated by Apply and the comparison needs a cast
+# FILED as pingcap/tidb#73973 (2026-12-01): `x NOT IN (subquery)` returns 1 instead of NULL when evaluated by Apply and the comparison needs a cast
 
 Target: pingcap/tidb. Found by the rule-targeted hunt `tidb1` (target rule `decorrelate`, round 1) on 2026-11-30, verified
 by hand the same day on an isolated server. Upstream search (2026-11-30): no matching issue; closest are #70672 (NULL
@@ -59,9 +59,6 @@ UTC Build Time: 2026-11-30 14:21:15
 Store: unistore (tidb-server -store unistore)
 ```
 
-## Before filing (checklist)
+## Filed
 
-- [ ] Re-run on the newest nightly (`src/harness/tidb_nightly.py ensure`).
-- [ ] Search open and closed issues and PRs again by hand (Apply, null-aware, NOT IN, cast).
-- [ ] Optional: check MySQL 8.4 returns NULL for the three queries.
-- [ ] The person filing decides; nothing is filed automatically.
+pingcap/tidb#73973, 2026-12-01, after re-running on the nightly at 8024cc8885 and a final upstream search.
