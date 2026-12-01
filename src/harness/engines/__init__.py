@@ -9,6 +9,7 @@ _REGISTRY = {
     "duckdb": ("duckdb_engine", "DuckDB"),
     "sqlite": ("sqlite_engine", "SQLite"),
     "tidb": ("tidb_engine", "TiDB"),
+    "mysql": ("mysql_engine", "MySQL"),
 }
 
 NAMES = sorted(_REGISTRY)
