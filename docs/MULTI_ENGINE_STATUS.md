@@ -80,3 +80,16 @@ passes that use the same case seeds against one server at the same time (schemas
 3. Then: SMT check of rewrite preconditions, Semgrep patterns mined from fix diffs, feature cards from
    REL_19_STABLE..master (unreleased code), DDL-heavier generators, `--enable-coverage` build for no-switch targets.
 4. Turso / SQLite as a third engine.
+
+## TiDB and MySQL (2026-12-01, branch multi-engine-tidb-mysql)
+
+* Engines: `SLDF_ENGINE=tidb` (master nightly: `python harness/engines/tidb_nightly.py ensure`, port 4000, capped 2G) and
+  `SLDF_ENGINE=mysql` (26.10.0.1 release, the newest public code: `bash harness/engines/mysql_server.sh init`, port 3307,
+  user fuzz/fuzz). Code: `engines/myproto.py` (executor), `mysqlfam.py` (engines, prompts, edges), `myproto_triage.py`,
+  `tidb_cards.py` / `mysql_cards.py` (rule cards; feature cards still TODO), `controls/tidb/`, `controls/mysql/`.
+* Filed from hunt tidb1 (TiDB master): pingcap/tidb 73973 (NOT IN via Apply returns 1 not NULL), 73974 (IS NULL folded
+  false after decorrelation), 73977 (panic with column_prune disabled); comments on 73974 and 73680.
+* Running at push time: hunt `tidb2` (8 calls; constant_propagation, outer_join_to_semi_join, topn_push_down,
+  aggregation_eliminate). `pg4` paused (resume with its documented command). Work dir on this machine: FUZZ_WORK=~/fuzzwork.
+* Never run two judges against one server; TiDB's blacklist is server-global (the executor locks it per server).
+* MySQL debug build (assertions) not done: a -j8 build hung the 14 GB PC. If needed: -j4 inside a 6G systemd scope.
