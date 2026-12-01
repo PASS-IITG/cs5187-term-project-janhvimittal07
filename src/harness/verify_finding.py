@@ -408,8 +408,13 @@ def verify_engine(sql: str, engine: str, search: bool = False) -> dict:
     import engines
     E = engines.load(engine)
     stmts = split(sql)
-    runs = {"default": _run_engine(engine, {"mode": "stmts", "stmts": stmts, "pre": []}),
-            "default_again": _run_engine(engine, {"mode": "stmts", "stmts": stmts, "pre": []})}
+    alt: list[str] = []                       # leading switch lines: the configuration the error was found under
+    while stmts and E.config_stmt.match(stmts[0]):
+        alt.append(stmts.pop(0))
+    runs = {"default": _run_engine(engine, {"mode": "stmts", "stmts": stmts, "pre": alt}),
+            "default_again": _run_engine(engine, {"mode": "stmts", "stmts": stmts, "pre": alt})}
+    if alt:                                   # does it also fail without the switch (the configuration users run)?
+        runs["plain"] = _run_engine(engine, {"mode": "stmts", "stmts": stmts, "pre": []})
     if E.all_off():
         runs["noopt"] = _run_engine(engine, {"mode": "stmts", "stmts": stmts, "pre": E.all_off()})
     for r in runs.values():
@@ -421,7 +426,9 @@ def verify_engine(sql: str, engine: str, search: bool = False) -> dict:
     out = {"verdict": verdict, "engine": engine, "wheel_version": runs["default"].get("version"), "signature": normalise(msg),
            "example_message": msg[:240], "frames": [], "fixed_in_dev": False,
            "runs": {k: {kk: vv for kk, vv in v.items() if kk in ("status", "internal", "version", "stderr")} for k, v in runs.items()},
-           "depends_on": {"optimizers": bool(bad and runs.get("noopt", {}).get("status") == "ok")}}
+           "found_under": alt,
+           "depends_on": {"optimizers": bool(bad and runs.get("noopt", {}).get("status") == "ok"),
+                          "switch": bool(bad and alt and runs.get("plain", {}).get("status") == "ok")}}
     out["registry"] = match_registry(msg, [], sql, out["depends_on"], engine=engine) if bad else []
     if search and bad and not out["registry"]:
         out["search_terms"], out["upstream_hits"] = upstream_check(msg, [], repo=E.repo)

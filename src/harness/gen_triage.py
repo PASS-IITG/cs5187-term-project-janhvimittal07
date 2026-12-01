@@ -40,7 +40,9 @@ SQL_WORDS = {"select", "cast", "count", "sum", "from", "where", "values", "inser
 # ---------------------------------------------------------------------------- predicates kept while minimizing
 def _internal_sig(stmts: list[str], engine: str = "duckdb") -> str:
     if engine != "duckdb":
-        r = vf._run_engine(engine, {"mode": "stmts", "stmts": stmts, "pre": []})
+        cfg = vf.config_stmt(engine)
+        pre = [x for x in stmts if cfg.match(x)]                    # the switch it was found under applies to every probe
+        r = vf._run_engine(engine, {"mode": "stmts", "stmts": [x for x in stmts if not cfg.match(x)], "pre": pre})
         if r.get("status") in ("crash", "timeout"):
             return "crash"
         return vf.normalise(r["internal"][0])[:90] if r.get("internal") else ""
