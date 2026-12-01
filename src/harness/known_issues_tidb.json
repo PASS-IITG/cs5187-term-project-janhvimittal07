@@ -59,5 +59,18 @@
   "shape_all": [
    "order\\s+by\\s+null\\s*,"
   ]
+ },
+ {
+  "issue": 73680,
+  "ours": false,
+  "kind": "wrong_result",
+  "status": "open (fix PR #73732 open, 2026-12-01). Our variant (column_prune disabled, correlated subquery on the right side's USING column) not reported yet",
+  "title": "JOIN ... USING: a qualified column of the right side (t3.a) resolves wrongly in a subquery after a rewrite (variant: NULL when column_prune is disabled)",
+  "switch_regex": ".",
+  "script_regex_all": [
+   "\\busing\\s*\\(",
+   "\\(\\s*select\\b"
+  ],
+  "family_regex": "\\busing\\s*\\("
  }
 ]
