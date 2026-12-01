@@ -50,10 +50,10 @@
   "family_regex": "\\b(count|sum|bit_and|bit_or|bit_xor|max|min|avg)\\s*\\([^)]*\\)\\s*[-+*/]"
  },
  {
-  "issue": "draft:tidb-column-prune-off-topn-panic",
+  "issue": 73977,
   "ours": true,
   "kind": "internal",
-  "status": "candidate, NOT filed (needs column_prune blacklisted); docs/upstream-drafts/tidb-column-prune-off-topn-panic.md",
+  "status": "open, filed 2026-12-01 by us (prabh1512); needs column_prune blacklisted; related #53692",
   "title": "runtime error: index out of range [1] with length 0 for ORDER BY NULL, a, id LIMIT n with column_prune disabled",
   "message_regex": "index out of range \\[\\d+\\] with length 0",
   "shape_all": [
