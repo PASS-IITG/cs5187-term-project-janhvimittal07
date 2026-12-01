@@ -1,0 +1,22 @@
+[
+ {
+  "issue": 113319,
+  "ours": false,
+  "kind": "wrong_result",
+  "status": "bugs.mysql.com #113319: closed, fixed in 9.0.0; still wrong on 8.4.13 (checked 2026-12-01)",
+  "title": "subquery_to_derived=on: scalar subquery with COUNT and HAVING returns 0 instead of NULL (COALESCE(...,0) after unnesting)",
+  "switch_regex": "subquery_to_derived",
+  "script_regex_all": ["\\bcount\\s*\\(", "\\bhaving\\b"],
+  "family_regex": "\\bcount\\s*\\(.*\\bhaving\\b"
+ },
+ {
+  "issue": 112243,
+  "ours": false,
+  "kind": "wrong_result",
+  "status": "bugs.mysql.com #112243: verified (8.0.34), unfixed; still wrong on 8.4.13 (checked 2026-12-01)",
+  "title": "subquery_to_derived=on: const table not detected, IN (COALESCE(const)) on a ZEROFILL UNIQUE column returns a row",
+  "switch_regex": "subquery_to_derived",
+  "script_regex_all": ["zerofill", "\\bin\\s*\\(\\s*coalesce\\s*\\("],
+  "family_regex": "zerofill"
+ }
+]
