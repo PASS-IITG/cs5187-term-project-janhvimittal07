@@ -35,5 +35,18 @@
    "\\bnot\\s+in\\s*\\(\\s*select\\b"
   ],
   "family_regex": "\\bnot\\s+in\\s*\\(\\s*select\\b"
+ },
+ {
+  "issue": "draft:tidb-scalar-subquery-having-is-null-folded",
+  "ours": true,
+  "kind": "wrong_result",
+  "status": "candidate, NOT filed (docs/upstream-drafts/tidb-scalar-subquery-having-is-null-folded.md); neighbour of #66619 (fixed by #66809)",
+  "title": "scalar subquery selecting an expression over COUNT with HAVING: value NULL but IS NULL folded to false after decorrelation",
+  "switch_regex": "decorrelate",
+  "script_regex_all": [
+   "\\bhaving\\b",
+   "\\bcount\\s*\\("
+  ],
+  "family_regex": "\\(\\s*select\\s+[^()]*count\\s*\\([^)]*\\)[^()]*\\bhaving\\b"
  }
 ]
