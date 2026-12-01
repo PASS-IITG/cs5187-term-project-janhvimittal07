@@ -83,7 +83,7 @@ Output: ONLY the complete Python file in a single ```python fenced block. No exp
 def method_for(engine: str) -> str:
     if engine == "duckdb":
         return METHOD
-    if engine != "tidb":
+    if engine not in ("tidb", "mysql"):
         raise ValueError(f"no hunt prompt for engine {engine}")
     m = METHOD.replace(
         """You are the creative part of a differential fuzzer for the released DuckDB 2.0.0. Write ONE generator program (Python) aimed
@@ -112,6 +112,17 @@ and reports""")
                   """optimizer only fires on large inputs (then use INSERT ... SELECT from a cross join of small tables).""")
     m = m.replace("""    def generate(rng):""", """    (META must also contain "engine": "tidb")
     def generate(rng):""")
+    if engine == "mysql":
+        m = (m.replace("TiDB (MySQL-compatible SQL; the master nightly build)", "MySQL 8.4 (the released server)")
+              .replace('META["engine"] = "tidb"', 'META["engine"] = "mysql"').replace('"engine": "tidb"', '"engine": "mysql"')
+              .replace("""3 configurations (default, exactly the target rule switched OFF through mysql.opt_rule_blacklist, tidb_executor_concurrency=1)""",
+                       """2 configurations (default, and exactly the target optimizer_switch flag flipped: SET SESSION optimizer_switch='flag=off',
+or =on for a rewrite that is off by default)""")
+              .replace("TiDB's Go code at the commit of the nightly under test", "MySQL's C++ code (trunk; the server under test is 8.4)")
+              .replace("the plan must change when exactly this rule is switched off", "the plan must change when exactly this flag flips")
+              .replace("sysdate/connection_id/tidb_* functions", "sysdate/connection_id functions")
+              .replace("no session variables in queries, no partitioned tables.", "no session variables in queries, no partitioned tables, "
+                       "no stored programs; ONLY_FULL_GROUP_BY is on (select only grouped or aggregated columns)."))
     return m
 
 
@@ -404,7 +415,7 @@ def gen_runner_edges(engine: str = "duckdb") -> list[str]:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--run", required=True)
-    ap.add_argument("--engine", default="duckdb", choices=["duckdb", "tidb"],
+    ap.add_argument("--engine", default="duckdb", choices=["duckdb", "tidb", "mysql"],
                     help="tidb: rule cards from rule_targets_tidb, the newest master nightly is installed and started first")
     ap.add_argument("--hours", type=float, default=8.0)
     ap.add_argument("--targets", default="", help="comma-separated card names (default: all cards, highest score first)")
@@ -429,6 +440,9 @@ def main() -> None:
         import tidb_nightly
         build = tidb_nightly.ensure()
         print(f"TiDB nightly {build['released']} ({(build.get('git') or ['?'])[0]})", flush=True)
+    elif a.engine == "mysql":
+        import engines
+        print(f"MySQL {engines.load('mysql').version()}", flush=True)
     Hunt(a).run()
 
 
