@@ -5,7 +5,8 @@
 # Resume after a stop (usage limit, reboot, kill): run the same command again with the same --run name; the ledger keeps
 # retired targets, completed rounds and candidates. Stop it: kill -- -"$(cat $FUZZ_WORK/results/hunt/<run>/pid)"  (whole group).
 # Laptop sleep pauses the run; wall-clock budgets keep counting and a unit that spans the sleep may time out (it is then
-# logged as a timeout/artifact, not a finding).
+# logged as a timeout/artifact, not a finding). To prevent it: on native Linux the supervisor holds a systemd-inhibit
+# block lock on sleep, idle and the lid switch while the run lives (no sudo); on WSL it keeps Windows awake instead.
 set -euo pipefail
 : "${FUZZ_WORK:?set FUZZ_WORK}"
 RUN=""; prev=""
@@ -25,12 +26,18 @@ KA_ENC=""
 if [ -z "${HUNT_NO_KEEPAWAKE:-}" ] && command -v powershell.exe >/dev/null 2>&1; then
   KA_ENC=$(iconv -f UTF-8 -t UTF-16LE "$HERE/keepawake.ps1" | base64 -w0)
 fi
-export KA_ENC HUNT_DIR="$DIR"
+INHIBIT=""
+if [ -z "${HUNT_NO_KEEPAWAKE:-}" ] && [ -z "$KA_ENC" ] && command -v systemd-inhibit >/dev/null 2>&1; then INHIBIT=1; fi
+export KA_ENC INHIBIT HUNT_DIR="$DIR"
 # the supervisor reads HUNT_DIR / KA_ENC from the environment (no nested quoting)
 setsid nohup bash -c '
   echo $$ > "$HUNT_DIR/pid"              # the supervisor itself: session + process-group leader, so kill -- -PID stops everything
   ka=""
   if [ -n "$KA_ENC" ]; then powershell.exe -NoProfile -EncodedCommand "$KA_ENC" >> "$HUNT_DIR/keepawake.log" 2>&1 & ka=$!; fi
+  if [ -n "$INHIBIT" ]; then        # native Linux: block sleep, idle suspend and the lid action until the run ends
+    systemd-inhibit --what=sleep:idle:handle-lid-switch --who="fuzz hunt" --why="hunt $(basename "$HUNT_DIR") running" --mode=block \
+      sleep infinity >> "$HUNT_DIR/keepawake.log" 2>&1 & ka=$!
+  fi
   cleanup() { [ -n "$ka" ] && kill "$ka" 2>/dev/null; }
   trap cleanup EXIT
   trap "echo \"\$(date +%F\ %T) stopped by signal\" >> \"\$HUNT_DIR/nohup.log\"; exit 143" TERM INT   # a deliberate stop is never restarted
