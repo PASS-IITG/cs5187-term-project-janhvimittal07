@@ -97,5 +97,18 @@
    "(?i)left\\s+join|right\\s+join",
    "(?i)is\\s+null"
   ]
+ },
+ {
+  "issue": 73914,
+  "ours": false,
+  "kind": "wrong_result",
+  "status": "open; tidb2 re-found it 2026-12-02 via topn_push_down",
+  "title": "Outer-join TopN/LIMIT pushed below the join and top Limit dropped because of a unique key, ignoring a different join collation; returns more rows than LIMIT",
+  "switch_regex": "topn_push_down",
+  "script_regex_all": [
+   "(?i)collate",
+   "(?i)(left|right)\\s+join",
+   "(?i)\\blimit\\b"
+  ]
  }
 ]
