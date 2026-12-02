@@ -114,5 +114,17 @@
    "(?i)\\bunique\\b|primary\\s+key\\s*\\(\\s*s"
   ],
   "family_regex": "(?i)(left|right)\\s+join.*collate.*\\blimit\\b"
+ },
+ {
+  "issue": 73651,
+  "ours": false,
+  "kind": "wrong_result",
+  "status": "open; tidb2 re-found it 2026-12-02 via constant_propagation (found by cluster_candidates.py, checked by hand: also wrong with the rule off)",
+  "title": "PAD SPACE equality (s = 'a ' matches 'a') propagated into a non-space-invariant function (CHAR_LENGTH, CONCAT, LENGTH, HEX, REGEXP)",
+  "switch_regex": ".",
+  "script_regex_all": [
+   "=\\s*'[^']*[^' ] +'",
+   "\\b(char_length|length|concat|hex|regexp|like|replace|reverse)\\s*\\("
+  ]
  }
 ]
