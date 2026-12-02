@@ -2,7 +2,7 @@
 
     python harness/engines/tidb_nightly.py update     # download the newest nightly if it is newer than the installed one
     python harness/tidb_nightly.py start      # start the installed nightly on TIDB_PORT (default 4000) unless one answers
-    python harness/tidb_nightly.py restart | stop | status
+    python harness/tidb_nightly.py restart | stop | status   # restart wipes the store and checks that DDL works
     python harness/tidb_nightly.py ensure     # update, then (re)start so the server runs the newest nightly
 
 Only the master nightly is fuzzed: releases lag master by months, so a release-only wrong result is usually fixed already.
@@ -30,6 +30,10 @@ MIRROR = "https://tiup-mirrors.pingcap.com"
 ROOT = runner.WORK / "engines" / "tidb-nightly"
 CURRENT = ROOT / "current"
 PIDFILE = ROOT / "server.pid"
+# unistore data and TiDB temp files on disk, wiped at every start: with `-path ""` unistore used a /tmp folder, /tmp is a RAM
+# disk (tmpfs) here, and a killed server left its folder behind (5.9 GB of RAM after two OOM kills on 2026-12-02)
+DATA = ROOT / "data"
+TMP = ROOT / "tmp"
 PORT = int(os.environ.get("TIDB_PORT", "4000"))
 STATUS_PORT = int(os.environ.get("TIDB_STATUS_PORT", str(PORT + 6080)))
 
@@ -96,18 +100,35 @@ def _pid() -> int | None:
         return None
 
 
+def healthy(timeout: int = 15) -> bool:
+    """/status can answer while DDL is hung (2026-12-02: every CREATE DATABASE hung for 80 min after /tmp filled up)."""
+    try:
+        import pymysql
+        c = pymysql.connect(host="127.0.0.1", port=PORT, user="root", autocommit=True, connect_timeout=timeout,
+                            read_timeout=timeout, write_timeout=timeout)
+        k = c.cursor()
+        k.execute("DROP DATABASE IF EXISTS sldf_health"); k.execute("CREATE DATABASE sldf_health"); k.execute("DROP DATABASE sldf_health")
+        c.close()
+        return True
+    except Exception:                                                            # noqa: BLE001
+        return False
+
+
 def start(wait: float = 90) -> None:
     if _answers():
         return
     exe = CURRENT / "tidb-server"
     if not exe.exists():
         raise FileNotFoundError(f"{exe} missing: run `tidb_nightly.py update` first")
+    for d in (DATA, TMP):                    # nothing answers, so no live server owns them (an OOM kill never runs stop())
+        shutil.rmtree(d, ignore_errors=True)
+        d.mkdir(parents=True)
     # memory cap (cgroup via systemd --user, no root), as pg_server.sh does: an uncapped server helped hang the PC once
     scope = (["systemd-run", "--user", "--scope", "--quiet", "--collect", "-p", f"MemoryMax={os.environ.get('SLDF_TIDB_MEM', '2G')}",
               "-p", "MemorySwapMax=0"] if shutil.which("systemd-run") else [])
-    p = subprocess.Popen(scope + [str(exe), "-store", "unistore", "-path", "", "-P", str(PORT), "-status", str(STATUS_PORT),
+    p = subprocess.Popen(scope + [str(exe), "-store", "unistore", "-path", str(DATA), "-P", str(PORT), "-status", str(STATUS_PORT),
                           "-log-file", str(CURRENT / "tidb.log"), "-log-slow-query", str(CURRENT / "tidb-slow.log")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                         start_new_session=True)
+                         start_new_session=True, env={**os.environ, "TMPDIR": str(TMP)})
     PIDFILE.write_text(str(p.pid))
     t0 = time.time()
     while time.time() - t0 < wait:
@@ -133,6 +154,17 @@ def stop() -> None:
     PIDFILE.unlink(missing_ok=True)
 
 
+def fresh(log=print) -> None:
+    """Restart (frees the in-memory store) and check that DDL works; one more restart if it does not."""
+    for attempt in (1, 2):
+        stop()
+        start()
+        if healthy():
+            return
+        log(f"tidb: DDL health check failed after restart {attempt}")
+    raise RuntimeError("tidb-server answers /status but DDL does not work after 2 restarts")
+
+
 def ensure() -> dict:
     """The server answers and runs the newest nightly (restarted if a newer one was installed)."""
     build, changed = update()
@@ -156,12 +188,11 @@ def main() -> None:
     elif a.cmd == "stop":
         stop()
     elif a.cmd == "restart":
-        stop()
-        start()
+        fresh()
     elif a.cmd == "ensure":
         print("running", ensure()["released"])
     if a.cmd in ("status", "start", "restart", "ensure"):
-        print(json.dumps({"installed": installed(), "pid": _pid(), "answers": _answers(), "port": PORT}, indent=1))
+        print(json.dumps({"installed": installed(), "pid": _pid(), "answers": _answers(), "ddl_ok": healthy(), "port": PORT}, indent=1))
 
 
 if __name__ == "__main__":

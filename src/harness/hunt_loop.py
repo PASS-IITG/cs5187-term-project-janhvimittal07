@@ -257,10 +257,22 @@ class Hunt:
                       f"hits={m['hits_unique']} {m['hit_kinds']}")
         return name, m
 
+    def tidb_fresh(self, why: str, only_if_unhealthy: bool = False) -> None:
+        """TiDB keeps its store in memory and grows until its MemoryMax cap kills it (twice on 2026-12-02), and its DDL can hang
+        while /status still answers: restart at every new target, and before triage whenever a DDL probe fails."""
+        if ENGINE_NAME != "tidb":
+            return
+        from engines import tidb_nightly
+        if only_if_unhealthy and tidb_nightly.healthy():
+            return
+        log(self.dir, f"tidb: restart ({why})")
+        tidb_nightly.fresh(log=lambda msg: log(self.dir, msg))
+
     def triage(self, name: str, m: dict, card: dict) -> list[dict]:
         hits = self.dir / "gens" / name / "hits.jsonl"
         if not m.get("hits_unique"):
             return []
+        self.tidb_fresh("DDL probe failed before triage", only_if_unhealthy=True)
         if not ram_guard(self.dir, self.a.min_free_gb):
             return []
         if PG:
@@ -314,6 +326,7 @@ class Hunt:
             st = self.ledger["targets"].setdefault(card["name"], {"rounds": 0, "status": "active", "best": None, "found": 0})
             feedback, any_ok = st.get("last_feedback", ""), False
             log(self.dir, f"target {card['name']} ({card['kind']}, switch {card['switch']}, score {card['score']})")
+            self.tidb_fresh("new target")
             while st["rounds"] < self.a.rounds and self.left() > 600 and self.ledger["llm_calls"] < self.a.max_llm_calls:
                 k = st["rounds"] + 1                          # counted only once the round completes (a kill/sleep mid-round is retried)
                 try:
