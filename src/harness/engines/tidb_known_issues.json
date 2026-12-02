@@ -85,5 +85,17 @@
    "\\w\\s*/\\s*\\d"
   ],
   "family_regex": "\\bdecimal\\b.*\\s/\\s"
+ },
+ {
+  "issue": 73638,
+  "ours": false,
+  "kind": "wrong_result",
+  "status": "open; tidb2 found a non-ROLLUP trigger 2026-12-02 via outer_join_to_semi_join, commented on the issue",
+  "title": "LEFT JOIN ... WHERE inner.col IS NULL rewritten to anti semi join although col can be NULL (WITH ROLLUP, or IF(..,NULL)/DIV/MOD over a NOT NULL column)",
+  "switch_regex": "outer_join_to_semi_join",
+  "script_regex_all": [
+   "(?i)left\\s+join|right\\s+join",
+   "(?i)is\\s+null"
+  ]
  }
 ]
