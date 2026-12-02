@@ -131,8 +131,31 @@ def registry(script: str, pre: list[str], msg: str) -> list[dict]:
     return out
 
 
-def reduce(hit: dict, pre: list[str], stmts: list[str], want: str, budget: int = 60) -> list[str]:
-    """Greedy: drop setup statements (never the last, compared statement) while the verdict stays `want`."""
+def split_values(stmt: str) -> tuple[str, list[str]] | None:
+    """'INSERT INTO t VALUES (1,'a'),(2,'b')' -> ('INSERT INTO t VALUES ', ["(1,'a')", "(2,'b')"]); None if not that shape."""
+    m = re.match(r"(?is)(\s*INSERT\s+INTO\s+\S+(?:\s*\([^)]*\))?\s+VALUES\s*)(.*)$", stmt)
+    if not m:
+        return None
+    rows, depth, q, cur = [], 0, None, ""
+    for ch in m.group(2):
+        cur += ch
+        if q:
+            q = None if ch == q else q
+        elif ch in "'\"":
+            q = ch
+        elif ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+            if depth == 0:
+                rows.append(cur.strip().lstrip(",").strip())
+                cur = ""
+    return (m.group(1), rows) if rows and not cur.strip() else None
+
+
+def reduce(hit: dict, pre: list[str], stmts: list[str], want: str, budget: int = 60, row_budget: int = 60) -> list[str]:
+    """Greedy: drop setup statements (never the last, compared statement) while the verdict stays `want`, then drop
+    INSERT rows one at a time (oracle hits replay their own variant queries, so only the setup is reduced either way)."""
     body, i, n = list(stmts), 0, 0
     while i < len(body) - 1 and n < budget:
         n += 1
@@ -141,6 +164,21 @@ def reduce(hit: dict, pre: list[str], stmts: list[str], want: str, budget: int =
             body = trial
         else:
             i += 1
+    n = 0
+    for si in range(len(body) - 1):
+        sv = split_values(body[si])
+        if not sv:
+            continue
+        head, rows = sv
+        j = 0
+        while j < len(rows) and len(rows) > 1 and n < row_budget:
+            n += 1
+            keep = rows[:j] + rows[j + 1:]
+            trial = body[:si] + [head + ", ".join(keep)] + body[si + 1:]
+            if verdict(hit, pre, trial)[0] == want:
+                body, rows = trial, keep
+            else:
+                j += 1
     return body
 
 
