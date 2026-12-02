@@ -126,5 +126,17 @@
    "=\\s*'[^']*[^' ] +'",
    "\\b(char_length|length|concat|hex|regexp|like|replace|reverse)\\s*\\("
   ]
+ },
+ {
+  "issue": 74077,
+  "ours": true,
+  "kind": "wrong_result",
+  "status": "filed 2026-12-02 (tidb3, join_key_type_cast)",
+  "title": "join_key_type_cast guard CAST(CAST(s AS SIGNED) AS REAL)=CAST(s AS REAL) drops VARCHAR rows in exponent/decimal notation ('.5e1' vs 5) from an INNER JOIN",
+  "switch_regex": "join_key_type_cast",
+  "script_regex_all": [
+   "(?i)'[-+]?\\d*\\.?\\d+e[-+]?\\d+'"
+  ],
+  "family_regex": "(?i)'[-+]?\\d*\\.\\d+'"
  }
 ]
