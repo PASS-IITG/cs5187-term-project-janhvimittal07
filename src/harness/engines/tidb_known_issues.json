@@ -94,9 +94,11 @@
   "title": "LEFT JOIN ... WHERE inner.col IS NULL rewritten to anti semi join although col can be NULL (WITH ROLLUP, or IF(..,NULL)/DIV/MOD over a NOT NULL column)",
   "switch_regex": "outer_join_to_semi_join",
   "script_regex_all": [
-   "(?i)left\\s+join|right\\s+join",
-   "(?i)is\\s+null"
-  ]
+   "(?i)(left|right)\\s+join",
+   "(?i)is\\s+null",
+   "(?i)\\bif\\s*\\(|\\bdiv\\b|\\bmod\\b|with\\s+rollup|\\bcase\\b|\\bnullif\\s*\\("
+  ],
+  "family_regex": "(?i)(left|right)\\s+join.*is\\s+null"
  },
  {
   "issue": 73914,
@@ -108,7 +110,9 @@
   "script_regex_all": [
    "(?i)collate",
    "(?i)(left|right)\\s+join",
-   "(?i)\\blimit\\b"
-  ]
+   "(?i)\\blimit\\b",
+   "(?i)\\bunique\\b|primary\\s+key\\s*\\(\\s*s"
+  ],
+  "family_regex": "(?i)(left|right)\\s+join.*collate.*\\blimit\\b"
  }
 ]
