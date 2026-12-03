@@ -138,5 +138,31 @@
    "(?i)'[-+]?\\d*\\.?\\d+e[-+]?\\d+'"
   ],
   "family_regex": "(?i)'[-+]?\\d*\\.\\d+'"
+ },
+ {
+  "issue": 74082,
+  "ours": true,
+  "kind": "wrong_result",
+  "status": "filed 2026-12-02 (tidb3); triaged severity/major. #74080 closed as its duplicate",
+  "title": "outer_join_eliminate removes a LEFT JOIN on a non-unique key below ORDER BY ... LIMIT when the outer query is duplicate-insensitive (DISTINCT/MAX/MIN)",
+  "switch_regex": "outer_join_eliminate",
+  "script_regex_all": [
+   "(?i)left\\s+join",
+   "(?i)\\blimit\\b",
+   "(?i)distinct|\\bmax\\s*\\(|\\bmin\\s*\\("
+  ]
+ },
+ {
+  "issue": 74083,
+  "ours": true,
+  "kind": "wrong_result",
+  "status": "filed 2026-12-02 (tidb3); triaged severity/major. #74081 closed as its duplicate",
+  "title": "tidb_opt_join_reorder_through_sel=ON: NULL-tolerant condition on the null-supplied side of nested outer joins applied at the wrong level; preserved rows lost",
+  "switch_regex": "join_reorder",
+  "script_regex_all": [
+   "(?i)tidb_opt_join_reorder_through_sel\\s*=\\s*(on|1)",
+   "(?i)(left|right)\\s+join[\\s\\S]*(left|right)\\s+join",
+   "(?i)<=>\\s*null|is\\s+null|ifnull\\s*\\(|coalesce\\s*\\("
+  ]
  }
 ]
