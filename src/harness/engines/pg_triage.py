@@ -213,6 +213,14 @@ def reproduces(hit: dict, script: str) -> bool:
     return last[0] in ("crash", "internal") or bool(r["log"])
 
 
+def not_in_vs_not_exists(sql: str) -> bool:
+    """A generator mistake seen in pg4 (2026-12-03): Q with NOT (x IN (SELECT ...)) checked against Q with NOT EXISTS (...).
+    Under SQL's three-valued logic those are only equal when neither side can be NULL, so a difference is not a bug."""
+    s = re.sub(r"\s+", " ", sql.lower())
+    not_in = re.search(r"\bnot in \( ?select\b|\bnot \(+ ?[\w.()]+(?: \w+)* in \( ?select\b|\bnot \(+[^;]*?\bin \( ?select\b", s)
+    return bool(not_in) and bool(re.search(r"\bnot \(* ?exists\b", s))
+
+
 def self_check_failed(last) -> bool:
     """an expect_empty query that returned rows (or too many to fetch); an error or an empty result is NOT a failure"""
     return (last[0] == "ok" and bool(last[1])) or (last[0] == "err" and "TooLarge" in str(last[1]))
@@ -309,6 +317,9 @@ def triage_file(hits_path: Path, out: Path, max_hits: int = 40) -> list[dict]:
             last = (r["with"] or [("?", "")])[-1]
             if h["kind"] == "self_check":       # replayed rows must really be there (it used to count as a candidate regardless)
                 t["cls"] = "candidate_new" if self_check_failed(last) else "not_reproduced"
+                if t["cls"] == "candidate_new" and not_in_vs_not_exists(split_sql(h["script"])[-1]):
+                    t["cls"], t["why"] = "low_priority", ("self-check compares NOT IN (subquery) with NOT EXISTS: they differ "
+                                                          "legitimately when the subquery column or the left side can be NULL")
             else:
                 t["cls"] = "candidate_new" if (last[0] in ("crash", "internal") or r["log"]) else "not_reproduced"
             t["outcome"] = last

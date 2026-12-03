@@ -489,6 +489,10 @@ Method:
    is rejected). Without a switch, make the planner decision visible yourself where you can: add a query with
    {{"sql": ..., "expect_empty": True}} that compares the query with an equivalent form the transformation cannot apply to,
    e.g. (Q EXCEPT ALL Q_equivalent) UNION ALL (Q_equivalent EXCEPT ALL Q): any row returned is reported as a wrong result.
+   Q_equivalent must be equivalent under SQL's three-valued logic. In particular x NOT IN (SELECT c ...) is NOT the same as
+   NOT EXISTS (SELECT ... WHERE c = x) when x or c can be NULL (NOT IN then yields NULL, NOT EXISTS yields true): only pair
+   them when both x and c are NOT NULL, or rewrite NOT IN as NOT EXISTS plus explicit NULL handling. A self-check that is
+   not a true equivalence produces false reports that cost a person's time.
 
 Generator rules (the judge enforces these):
 * PostgreSQL SQL only (no DuckDB syntax): generate_series() for series, CREATE TABLE ... (a int, ...), CREATE [UNIQUE] INDEX,
