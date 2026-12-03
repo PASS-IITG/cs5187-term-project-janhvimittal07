@@ -393,6 +393,22 @@ class Hunt:
             self.save()
         log(self.dir, f"stop: {self.ledger['llm_calls']} LLM calls, {len(self.ledger['candidates'])} candidates, "
                       f"{(time.monotonic() - self.t0) / 3600:.2f} h awake")
+        self.cluster()
+
+    def cluster(self) -> None:
+        """One cheap-model call groups the run's candidates by cause, shrinks and replays a repro per cluster, and matches
+        upstream issues (cluster_candidates.py). Separate process: a failure here never touches the run's results."""
+        if not (MYFAM and self.a.cluster_model and self.ledger["candidates"]):
+            return
+        cmd = [sys.executable, str(Path(__file__).resolve().parent / "cluster_candidates.py"), "--run", self.a.run,
+               "--model", self.a.cluster_model]
+        try:
+            p = subprocess.run(cmd, capture_output=True, text=True, timeout=3600)
+            lines = [l for l in p.stdout.splitlines() if re.match(r"C\d+:", l)]
+            log(self.dir, f"clusters (rc={p.returncode}): {len(lines)} -> CLUSTERS.md" + "".join(f"\n    {l[:150]}" for l in lines)
+                + (f"\n    stderr: {p.stderr.strip()[-300:]}" if p.returncode else ""))
+        except Exception as e:                                                   # noqa: BLE001
+            log(self.dir, f"clusters: failed ({type(e).__name__}: {str(e)[:200]})")
 
 
 def gen_runner_edges() -> list[str]:
@@ -422,6 +438,7 @@ def main() -> None:
     ap.add_argument("--max-triage", type=int, default=40)
     ap.add_argument("--no-search", action="store_true")
     ap.add_argument("--since", default="2026-03-01")
+    ap.add_argument("--cluster-model", default="claude-sonnet-5-5", help="model for the end-of-run clustering (TiDB/MySQL); '' = skip")
     a = ap.parse_args()
     os.nice(10)
     Hunt(a).run()
