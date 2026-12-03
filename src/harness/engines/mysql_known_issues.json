@@ -48,5 +48,18 @@
   "script_regex_all": [
    "(?i)order\\s+by[^)]*\\blimit\\s+1\\b"
   ]
+ },
+ {
+  "issue": 122042,
+  "ours": true,
+  "kind": "wrong_result",
+  "tracker": "bugs.mysql.com",
+  "status": "filed 2026-12-03 (mysql2, semijoin); classic-optimizer counterpart of hypergraph-only #121844",
+  "title": "Classic optimizer: semijoin LooseScan dedups by the inner column's type/collation, not the comparison's (rows lost)",
+  "switch_regex": "semijoin",
+  "script_regex_all": [
+   "(?i)no_semijoin\\s*\\(|loosescan",
+   "(?i)collate|varchar"
+  ]
  }
 ]
