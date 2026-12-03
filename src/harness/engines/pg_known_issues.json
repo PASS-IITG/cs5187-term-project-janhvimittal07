@@ -1,4 +1,20 @@
 [
- {"issue": "vgen-notnull (known, already found)", "title": "NOT NULL virtual generated col on partitioned parent + partition with other expression: planner trusts NOT NULL. Do not target"},
- {"issue": "bug #19924 (fixed 9b5d4e3331)", "title": "'unrecognized node type' in create_plan_recurse: Gather keeps a pfree'd partial path (parallel plans)"}
+ {
+  "issue": "vgen-notnull (known, already found)",
+  "title": "NOT NULL virtual generated col on partitioned parent + partition with other expression: planner trusts NOT NULL. Do not target"
+ },
+ {
+  "issue": "bug #19924 (fixed 9b5d4e3331)",
+  "title": "'unrecognized node type' in create_plan_recurse: Gather keeps a pfree'd partial path (parallel plans)"
+ },
+ {
+  "issue": "bug #19974 (filed 2026-12-03, pg4)",
+  "ours": true,
+  "title": "Whole-row IS [NOT] NULL folded to false on a table with a virtual generated column and a dropped column (EXPLAIN: Output: false)",
+  "script_regex_all": [
+   "(?i)generated\\s+always\\s+as\\s*\\(.*\\)\\s*virtual",
+   "(?i)drop\\s+column",
+   "(?i)is\\s+(not\\s+)?null"
+  ]
+ }
 ]
