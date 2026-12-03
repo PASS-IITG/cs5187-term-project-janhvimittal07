@@ -201,5 +201,17 @@
    "(?i)(\\b(KEY|INDEX)\\s+\\w+\\s*\\(\\s*\\(|\\bAS\\s*\\(.*\\)\\s*(VIRTUAL|STORED)\\b)",
    "(?i)(<=>|\\bIS\\s+(NOT\\s+)?(NULL|TRUE|FALSE)\\b|\\bCASE\\s+WHEN\\b|\\bJSON_LENGTH\\s*\\(\\s*JSON_ARRAY\\b)"
   ]
+ },
+ {
+  "issue": 73029,
+  "ours": false,
+  "kind": "wrong_result",
+  "status": "open; tidb5 re-found it 2026-12-03 through correlate (Apply + index lookup on a YEAR column); variant commented",
+  "title": "Indexed YEAR column: index range built with 2-digit-year conversion (5 -> 2005) while the comparison uses the plain integer",
+  "switch_regex": "correlate|.*",
+  "script_regex_all": [
+   "(?i)\\bYEAR\\b",
+   "(?i)\\bIN\\s*\\(\\s*SELECT\\b|\\bIN\\s*\\(\\s*-?\\d"
+  ]
  }
 ]
