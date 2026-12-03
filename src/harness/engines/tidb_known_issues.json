@@ -164,5 +164,17 @@
    "(?i)(left|right)\\s+join[\\s\\S]*(left|right)\\s+join",
    "(?i)<=>\\s*null|is\\s+null|ifnull\\s*\\(|coalesce\\s*\\("
   ]
+ },
+ {
+  "issue": 72850,
+  "ours": false,
+  "kind": "wrong_result",
+  "status": "open; tidb3 re-found it 2026-12-02 (aggregation_push_down); C3 variant (GROUP BY CAST(s AS BINARY) under PAD SPACE) added as a comment",
+  "title": "tidb_opt_agg_push_down: partial aggregate below a join groups by the column's own collation, coarser than the join comparison or the final group key",
+  "switch_regex": "aggregation_push_down",
+  "script_regex_all": [
+   "(?i)tidb_opt_agg_push_down\\s*=\\s*(on|1)",
+   "(?i)collate|binary|strcmp|hex\\s*\\(|length\\s*\\("
+  ]
  }
 ]
