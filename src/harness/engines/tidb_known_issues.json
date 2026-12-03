@@ -176,5 +176,17 @@
    "(?i)tidb_opt_agg_push_down\\s*=\\s*(on|1)",
    "(?i)collate|binary|strcmp|hex\\s*\\(|length\\s*\\("
   ]
+ },
+ {
+  "issue": 74137,
+  "ours": true,
+  "kind": "wrong_result",
+  "status": "filed 2026-12-03 (tidb4, skew_distinct_agg_rewrite)",
+  "title": "tidb_opt_skew_distinct_agg: SUM/AVG(DISTINCT) on a string/JSON column dedups raw values ('1' vs '1.0') instead of numeric values",
+  "switch_regex": "skew_distinct_agg",
+  "script_regex_all": [
+   "(?i)tidb_opt_skew_distinct_agg\\s*=\\s*(on|1)",
+   "(?i)(sum|avg)\\s*\\(\\s*distinct"
+  ]
  }
 ]
