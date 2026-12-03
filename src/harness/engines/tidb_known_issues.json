@@ -25,10 +25,10 @@
   "family_regex": "\\bas\\s+float\\b"
  },
  {
-  "issue": 73973,
+  "issue": 74096,
   "ours": true,
   "kind": "wrong_result",
-  "status": "open, filed 2026-12-01 by us (prabh1512); found by tidb1 2026-11-30",
+  "status": "open, filed 2026-12-01 by us (prabh1512); found by tidb1 2026-11-30; refiled via the bug template as #74096 on 2026-12-03 (#73973 closed as duplicate)",
   "title": "x NOT IN (subquery) evaluated by Apply returns 1 instead of NULL when the comparison needs a cast and the subquery yields NULL",
   "switch_regex": "decorrelate|.",
   "script_regex_all": [
@@ -37,10 +37,10 @@
   "family_regex": "\\bnot\\s+in\\s*\\(\\s*select\\b"
  },
  {
-  "issue": 73974,
+  "issue": 74095,
   "ours": true,
   "kind": "wrong_result",
-  "status": "open, filed 2026-12-01 by us (prabh1512); neighbour of #66619 (fixed by #66809); found by tidb1",
+  "status": "open, filed 2026-12-01 by us (prabh1512); neighbour of #66619 (fixed by #66809); found by tidb1; refiled via the bug template as #74095 on 2026-12-03 (#73974 closed as duplicate)",
   "title": "expression over an aggregate decorrelated onto the null-extended side: value NULL but IS NULL folded to false (scalar COUNT/HAVING subquery, LEFT JOIN LATERAL)",
   "switch_regex": "decorrelate",
   "script_regex_all": [
@@ -50,10 +50,10 @@
   "family_regex": "\\b(count|sum|bit_and|bit_or|bit_xor|max|min|avg)\\s*\\([^)]*\\)\\s*[-+*/]"
  },
  {
-  "issue": 73977,
+  "issue": 74094,
   "ours": true,
   "kind": "internal",
-  "status": "open, filed 2026-12-01 by us (prabh1512); needs column_prune blacklisted; related #53692",
+  "status": "open, filed 2026-12-01 by us (prabh1512); needs column_prune blacklisted; related #53692; refiled via the bug template as #74094 on 2026-12-03 (#73977 closed as duplicate)",
   "title": "runtime error: index out of range [1] with length 0 for ORDER BY NULL, a, id LIMIT n with column_prune disabled",
   "message_regex": "index out of range \\[\\d+\\] with length 0",
   "shape_all": [
@@ -128,10 +128,10 @@
   ]
  },
  {
-  "issue": 74077,
+  "issue": 74093,
   "ours": true,
   "kind": "wrong_result",
-  "status": "filed 2026-12-02 (tidb3, join_key_type_cast)",
+  "status": "filed 2026-12-02 (tidb3, join_key_type_cast); refiled via the bug template as #74093 on 2026-12-03 (#74077 closed as duplicate)",
   "title": "join_key_type_cast guard CAST(CAST(s AS SIGNED) AS REAL)=CAST(s AS REAL) drops VARCHAR rows in exponent/decimal notation ('.5e1' vs 5) from an INNER JOIN",
   "switch_regex": "join_key_type_cast",
   "script_regex_all": [
