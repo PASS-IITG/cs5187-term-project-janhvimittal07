@@ -144,13 +144,31 @@ def call_llm(prompt: str, cwd: Path, model: str, timeout: int, cmd_override: str
         p = subprocess.run(cmd_override, shell=True, input=prompt, capture_output=True, text=True, timeout=timeout, cwd=cwd)
         return p.stdout
     env = {k: v for k, v in os.environ.items() if k not in ("CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT")}
-    cmd = ["claude", "-p", "--model", model, "--output-format", "text", "--no-session-persistence", "--strict-mcp-config",
+    cmd = ["claude", "-p", "--model", model, "--output-format", "json", "--no-session-persistence", "--strict-mcp-config",
            "--allowedTools", "Read", "Grep", "Glob", "--disallowedTools", "Bash", "Edit", "Write", "WebFetch", "WebSearch", "NotebookEdit",
            "--add-dir", str(pg_cards.SRC if PG else WORK / "duckdb")]
     p = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=timeout, cwd=cwd, env=env)
-    if p.returncode != 0:
-        raise RuntimeError(f"claude exited {p.returncode}: stderr={p.stderr.strip()[-300:]!r} stdout={p.stdout.strip()[-300:]!r}")
-    return p.stdout
+    text, usage = cli_result(p.stdout)
+    if p.returncode != 0 or usage.get("is_error"):
+        raise RuntimeError(f"claude exited {p.returncode}: stderr={p.stderr.strip()[-300:]!r} stdout={text.strip()[-300:]!r}")
+    LAST_USAGE.clear(); LAST_USAGE.update(usage, model=model)
+    return text
+
+
+LAST_USAGE: dict = {}
+
+
+def cli_result(stdout: str) -> tuple[str, dict]:
+    """`claude -p --output-format json` -> (answer text, cost/usage). The cost is what the call would cost at API prices
+    (thinking and Claude Code's own prompt included), the number needed to budget API credits."""
+    try:
+        d = json.loads(stdout.strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        return stdout, {}
+    u = d.get("usage") or {}
+    return str(d.get("result", "")), {"cost_usd": d.get("total_cost_usd"), "is_error": d.get("is_error"), "turns": d.get("num_turns"),
+                                      "in": u.get("input_tokens"), "cache_read": u.get("cache_read_input_tokens"),
+                                      "cache_write": u.get("cache_creation_input_tokens"), "out": u.get("output_tokens")}
 
 
 def extract_code(text: str) -> str:
@@ -229,6 +247,10 @@ class Hunt:
         self.save()
         try:
             resp = call_llm(prompt, self.cwd, self.model_now, self.a.llm_timeout, self.a.llm_cmd)
+            if LAST_USAGE.get("cost_usd") is not None:
+                with open(self.dir / "costs.jsonl", "a") as fh:
+                    fh.write(json.dumps({"call": name, **LAST_USAGE}) + "\n")
+                self.ledger["cost_usd"] = round(self.ledger.get("cost_usd", 0) + LAST_USAGE["cost_usd"], 4)
         except Exception as e:                                # noqa: BLE001 - usage limit, network, timeout, sleep
             log(self.dir, f"{name}: LLM call failed: {str(e)[:200]}")
             self.ledger["llm_calls"] -= 1                     # a failed call is not a used call
@@ -391,7 +413,7 @@ class Hunt:
             if st["rounds"] >= self.a.rounds:
                 st["status"] = "retired"
             self.save()
-        log(self.dir, f"stop: {self.ledger['llm_calls']} LLM calls, {len(self.ledger['candidates'])} candidates, "
+        log(self.dir, f"stop: {self.ledger['llm_calls']} LLM calls (${self.ledger.get('cost_usd', 0):.2f} at API prices), {len(self.ledger['candidates'])} candidates, "
                       f"{(time.monotonic() - self.t0) / 3600:.2f} h awake")
         self.cluster()
 

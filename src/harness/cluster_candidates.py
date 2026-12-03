@@ -175,13 +175,18 @@ def ask(groups: list[dict], issues: list[dict], model: str, timeout: int, run_di
     prompt = PROMPT.format(engine=ENG, groups=gtext, issues=itext)
     (run_dir / "cluster_prompt.md").write_text(prompt)
     env = {k: v for k, v in os.environ.items() if k not in ("CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT")}
-    cmd = ["claude", "-p", "--model", model, "--output-format", "text", "--no-session-persistence", "--strict-mcp-config",
+    cmd = ["claude", "-p", "--model", model, "--output-format", "json", "--no-session-persistence", "--strict-mcp-config",
            "--disallowedTools", "Bash", "Edit", "Write", "WebFetch", "WebSearch", "NotebookEdit", "Read", "Grep", "Glob"]
     p = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=timeout, cwd=run_dir, env=env)
-    (run_dir / "cluster_answer.md").write_text(p.stdout + p.stderr)
-    if p.returncode != 0:
-        raise RuntimeError(f"claude exited {p.returncode}: {p.stdout.strip()[-200:]}")
-    m = re.search(r"\{.*\}", p.stdout, re.S)
+    import hunt_loop                                                            # same JSON parsing and cost record as the hunt
+    text, usage = hunt_loop.cli_result(p.stdout)
+    (run_dir / "cluster_answer.md").write_text(text + p.stderr)
+    if usage.get("cost_usd") is not None:
+        with open(run_dir / "costs.jsonl", "a") as fh:
+            fh.write(json.dumps({"call": "cluster", "model": model, **usage}) + "\n")
+    if p.returncode != 0 or usage.get("is_error"):
+        raise RuntimeError(f"claude exited {p.returncode}: {text.strip()[-200:]}")
+    m = re.search(r"\{.*\}", text, re.S)
     return json.loads(m.group(0))
 
 
