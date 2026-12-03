@@ -143,15 +143,17 @@ The repro is already verified on the engine and shrunk. The first line `-- tidb 
 disabled"; the bug is the DEFAULT plan, which differs from that.
 
 Tasks:
-1. Merge groups that most likely share ONE root cause (same rule, same wrong transformation). Do not merge groups whose
-   trigger is clearly different: hiding a second bug is worse than a duplicate.
+1. Merge groups that most likely share ONE root cause (same rule, same wrong transformation). Keep groups apart when the
+   trigger differs (e.g. DECIMAL division vs CAST(decimal AS CHAR) are two bugs even under the same rule): hiding a
+   second bug is worse than a duplicate. When unsure, do not merge.
 2. For each merged cluster, state the likely cause in one sentence (what the optimizer does wrong).
 3. Optionally write a SHORTER repro (fewer rows/columns/clauses) that should still show the bug: keep the same first
    configuration line. It will be run on the engine and discarded if it does not reproduce.
 4. Match it against the upstream issues listed below: give an issue number only if the issue describes the same
    wrong transformation (same rule and trigger), else null. "related" for the same rule but a different trigger.
 5. Propose a registry entry: script_regex_all = regexes that ALL must match a repro of THIS cause (include the trigger,
-   e.g. the specific function or the UNIQUE key, not only the join shape).
+   e.g. the specific function or the UNIQUE key, not only the join shape). Never use table or column names or aliases
+   (t1, x.nb, d.s): other generators name things differently. Use SQL keywords, functions, types and literal shapes.
 
 Answer with ONLY a JSON object:
 {{"clusters": [{{"groups": ["g1", "g4"], "cause": "...", "repro": "full SQL script or null", "issue": 12345 or null,
@@ -188,12 +190,23 @@ def check_repro(sql: str, kind: str) -> str:
     return T.verdict({"kind": kind}, pre, stmts)[0] if stmts else "empty"
 
 
-def regex_ok(rx: list[str], scripts: list[str]) -> str:
+def _match(rx: list[str], s: str) -> bool:
+    return all(re.search(r, re.sub(r"\s+", " ", s).lower()) for r in rx)
+
+
+def regex_ok(rx: list[str], scripts: list[str], others: list[str] = ()) -> str:
+    """Members matched, plus warnings: identifiers in the regex (overfit to one generator), matches in OTHER clusters (too broad)."""
     try:
-        hits = sum(all(re.search(r, re.sub(r"\s+", " ", s).lower()) for r in rx) for s in scripts)
+        hits = sum(_match(rx, s) for s in scripts)
+        broad = sum(_match(rx, s) for s in others)
     except re.error as e:
         return f"invalid regex: {e}"
-    return f"matches {hits}/{len(scripts)} member repros"
+    warn = []
+    if any(re.search(r"\b[a-z_]\w*\\?\.[a-z_]\w*", r, re.I) for r in rx):
+        warn.append("names a table/column: overfit")
+    if broad:
+        warn.append(f"ALSO matches {broad} hits of other clusters: too broad")
+    return f"matches {hits}/{len(scripts)} member repros" + (" - WARNING " + "; ".join(warn) if warn else "")
 
 
 def main() -> None:
@@ -241,7 +254,8 @@ def main() -> None:
                     note = f"LLM repro rejected ({v}); harness repro kept"
             c.update(members=[g["id"] for g in gs], hits=sum(len(g["members"]) for g in gs), repro_final=repro, repro_note=note,
                      rule=best["rep"]["rule"], kind=best["rep"]["kind"],
-                     regex_check=regex_ok(c.get("script_regex_all") or [], [m["minimized"] for g in gs for m in g["members"]]))
+                     regex_check=regex_ok(c.get("script_regex_all") or [], [m["minimized"] for g in gs for m in g["members"]],
+                                          [m["minimized"] for g in live if g not in gs for m in g["members"]]))
             clusters.append(c)
         for g in live:                                                          # a group the LLM left out stays its own cluster
             if g["id"] not in used:
