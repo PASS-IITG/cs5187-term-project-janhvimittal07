@@ -92,7 +92,21 @@ passes that use the same case seeds against one server at the same time (schemas
   Refiled 2026-12-03 through the bug template (API-created issues get no type/bug label); 73973/73974/73977 closed as duplicates.
 * Filed from hunt tidb3: 74093 (join key cast guard drops '.5e1'; refiled from 74077), 74082 (outer join elimination under LIMIT),
   74083 (join reorder through selection); comments on 73638, 72850, 74077.
-* Running at push time: hunt `tidb2` (8 calls; constant_propagation, outer_join_to_semi_join, topn_push_down,
-  aggregation_eliminate). `pg4` paused (resume with its documented command). Work dir on this machine: FUZZ_WORK=~/fuzzwork.
+* Hunt results (8 Opus calls each, 4 rules, 2 rounds):
+
+  | run | rules | candidates | clusters (1 Sonnet call) | new bugs | known bugs re-found |
+  |---|---|---|---|---|---|
+  | tidb2 | constant_propagation, outer_join_to_semi_join, topn_push_down, aggregation_eliminate | 69 | 4 | 0 (new trigger commented on 73638) | 71545, 73651, 73914, 73638 |
+  | tidb3 | join_key_type_cast, join_reorder, aggregation_push_down, outer_join_eliminate | 202 | 7 | 74093, 74082, 74083 | 72850 (variant commented) |
+
+  Every candidate of tidb2/tidb3 is now explained by a registry entry, except tidb2's leftover near-variants.
+  Clustering check (tidb2, registry ignored): 4 clusters, all matched by hand; the one miss merged two DECIMAL bugs
+  (71545 and 72848). The prompt now forbids merging different triggers.
+* TiDB ops lessons (fixed in code 2026-12-02): unistore with `-path ""` kept its data in /tmp, a RAM disk, and leaked it
+  on every OOM kill. It also froze DDL when /tmp filled up. Data is now on disk under engines/tidb-nightly/data, wiped
+  at each start, with a DDL health probe; the hunt restarts TiDB at each target.
+* Filing TiDB issues: use the prefilled web form (`~/bin/tidb-issue`); `gh issue create` skips the template's type/bug label.
+* Running at push time: hunt `mysql2` (MySQL 26.10: subquery_to_derived, semijoin, materialization, index_merge).
+  `pg4` paused (resume with its documented command). Work dir on this machine: FUZZ_WORK=~/fuzzwork.
 * Never run two judges against one server; TiDB's blacklist is server-global (the executor locks it per server).
 * MySQL debug build (assertions) not done: a -j8 build hung the 14 GB PC. If needed: -j4 inside a 6G systemd scope.
