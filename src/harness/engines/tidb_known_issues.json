@@ -132,10 +132,10 @@
   "ours": true,
   "kind": "wrong_result",
   "status": "filed 2026-12-02 (tidb3, join_key_type_cast); refiled via the bug template as #74093 on 2026-12-03 (#74077 closed as duplicate)",
-  "title": "join_key_type_cast guard CAST(CAST(s AS SIGNED) AS REAL)=CAST(s AS REAL) drops VARCHAR rows in exponent/decimal notation ('.5e1' vs 5) from an INNER JOIN",
+  "title": "join_key_type_cast guard CAST(CAST(s AS SIGNED) AS REAL)=CAST(s AS REAL) drops VARCHAR rows in exponent/decimal notation ('.5e1' vs 5) from an INNER JOIN; also long decimals that round to an integer as DOUBLE ('4.9999999999999999999' vs 5)",
   "switch_regex": "join_key_type_cast",
   "script_regex_all": [
-   "(?i)'[-+]?\\d*\\.?\\d+e[-+]?\\d+'"
+   "(?i)'[-+]?\\d*\\.?\\d+e[-+]?\\d+'|'[-+]?\\d+\\.\\d{15,}'"
   ],
   "family_regex": "(?i)'[-+]?\\d*\\.\\d+'"
  },
@@ -144,10 +144,10 @@
   "ours": true,
   "kind": "wrong_result",
   "status": "filed 2026-12-02 (tidb3); triaged severity/major. #74080 closed as its duplicate",
-  "title": "outer_join_eliminate removes a LEFT JOIN on a non-unique key below ORDER BY ... LIMIT when the outer query is duplicate-insensitive (DISTINCT/MAX/MIN)",
+  "title": "outer_join_eliminate removes a LEFT JOIN on a non-unique key below ORDER BY ... LIMIT when the outer query is duplicate-insensitive (DISTINCT/MAX/MIN); RIGHT JOIN form too",
   "switch_regex": "outer_join_eliminate",
   "script_regex_all": [
-   "(?i)left\\s+join",
+   "(?i)(left|right)\\s+join",
    "(?i)\\blimit\\b",
    "(?i)distinct|\\bmax\\s*\\(|\\bmin\\s*\\("
   ]
