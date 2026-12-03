@@ -188,5 +188,18 @@
    "(?i)tidb_opt_skew_distinct_agg\\s*=\\s*(on|1)",
    "(?i)(sum|avg)\\s*\\(\\s*distinct"
   ]
+ },
+ {
+  "issue": 74145,
+  "ours": true,
+  "kind": "wrong_result",
+  "status": "filed 2026-12-03 (tidb4, generate_column_substitute; default settings)",
+  "title": "generate_column_substitute: expression-index hidden column substituted above an outer join gives NULL for f(NULL) on null-extended rows",
+  "switch_regex": "generate_column_substitute",
+  "script_regex_all": [
+   "(?i)\\b(LEFT|RIGHT)\\s+(OUTER\\s+)?JOIN\\b",
+   "(?i)(\\b(KEY|INDEX)\\s+\\w+\\s*\\(\\s*\\(|\\bAS\\s*\\(.*\\)\\s*(VIRTUAL|STORED)\\b)",
+   "(?i)(<=>|\\bIS\\s+(NOT\\s+)?(NULL|TRUE|FALSE)\\b|\\bCASE\\s+WHEN\\b|\\bJSON_LENGTH\\s*\\(\\s*JSON_ARRAY\\b)"
+  ]
  }
 ]
