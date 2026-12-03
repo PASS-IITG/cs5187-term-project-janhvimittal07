@@ -139,7 +139,7 @@ def known_list() -> str:
     return "\n".join(f"  - {k['issue']}: {k['title'][:150]}" for k in reg)
 
 
-def call_llm(prompt: str, cwd: Path, model: str, timeout: int, cmd_override: str = "") -> str:
+def call_llm(prompt: str, cwd: Path, model: str, timeout: int, cmd_override: str = "", tools: bool = True) -> str:
     if cmd_override:                                           # e.g. a stub for tests: --llm-cmd "python stub.py"
         p = subprocess.run(cmd_override, shell=True, input=prompt, capture_output=True, text=True, timeout=timeout, cwd=cwd)
         return p.stdout
@@ -147,6 +147,8 @@ def call_llm(prompt: str, cwd: Path, model: str, timeout: int, cmd_override: str
     cmd = ["claude", "-p", "--model", model, "--output-format", "json", "--no-session-persistence", "--strict-mcp-config",
            "--allowedTools", "Read", "Grep", "Glob", "--disallowedTools", "Bash", "Edit", "Write", "WebFetch", "WebSearch", "NotebookEdit",
            "--add-dir", str(pg_cards.SRC if PG else WORK / "duckdb")]
+    if not tools:          # repair rounds: everything needed is in the prompt; one turn instead of 20-30 file-reading turns
+        cmd = cmd[:cmd.index("--allowedTools")] + ["--tools", ""]
     p = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=timeout, cwd=cwd, env=env)
     text, usage = cli_result(p.stdout)
     if p.returncode != 0 or usage.get("is_error"):
@@ -224,12 +226,16 @@ class Hunt:
                     return c
         return None
 
-    def prompt(self, card: dict, name: str, feedback: str) -> str:
+    def prompt(self, card: dict, name: str, feedback: str, prev: str = "") -> str:
         p = METHOD.format(edge_keys=", ".join(sorted(gen_runner_edges())), name=name, model=f"claude-{self.model_now}",
                           target=json.dumps(card["target"]), known=known_list())
         p += "\n\n## Target card\n\n" + ((CARD_OUT if PG else rule_targets.OUT) / f"{card['name']}.md").read_text()
-        p += ("\n\nExample generators (structure only, they target other features): " +
-              ", ".join(f"./{f.name}" for f in sorted(self.cwd.glob("example_*.py"))))
+        if prev:           # repair round: no file tools; the previous generator is the structure to fix
+            p += ("\n\n## Your previous generator for this target\n\nYou have no file tools in this round. Fix the generator "
+                  "below using the feedback and answer with the complete Python file only.\n\n```python\n" + prev[:20000] + "\n```")
+        else:
+            p += ("\n\nExample generators (structure only, they target other features): " +
+                  ", ".join(f"./{f.name}" for f in sorted(self.cwd.glob("example_*.py"))))
         if feedback:
             p += "\n\n## Feedback on your previous generator for this target (engine-measured)\n\n" + feedback[:6000]
         return p
@@ -241,12 +247,14 @@ class Hunt:
             self.model_now = self.a.model if k == 1 else self.a.repair_model
         elif self.a.repair_model and self.model_now == self.a.repair_model and k == 1:
             self.model_now = self.a.model
-        prompt = self.prompt(card, name, feedback)
+        pg = WORK / "generators" / f"hunt_{self.a.run}_{card['name']}_r{k - 1}.py"
+        prev = pg.read_text() if k > 1 and self.a.cheap_repair and pg.exists() else ""
+        prompt = self.prompt(card, name, feedback, prev)
         (self.dir / "llm" / f"{name}.prompt.md").write_text(prompt)
         self.ledger["llm_calls"] += 1
         self.save()
         try:
-            resp = call_llm(prompt, self.cwd, self.model_now, self.a.llm_timeout, self.a.llm_cmd)
+            resp = call_llm(prompt, self.cwd, self.model_now, self.a.llm_timeout, self.a.llm_cmd, tools=not prev)
             if LAST_USAGE.get("cost_usd") is not None:
                 with open(self.dir / "costs.jsonl", "a") as fh:
                     fh.write(json.dumps({"call": name, **LAST_USAGE}) + "\n")
@@ -460,6 +468,8 @@ def main() -> None:
     ap.add_argument("--max-triage", type=int, default=40)
     ap.add_argument("--no-search", action="store_true")
     ap.add_argument("--since", default="2026-03-01")
+    ap.add_argument("--no-cheap-repair", dest="cheap_repair", action="store_false",
+                    help="repair rounds keep the file tools instead of getting the previous generator inline with no tools")
     ap.add_argument("--cluster-model", default="claude-sonnet-5-5", help="model for the end-of-run clustering (TiDB/MySQL); '' = skip")
     a = ap.parse_args()
     os.nice(10)
