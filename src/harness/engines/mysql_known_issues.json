@@ -6,7 +6,10 @@
   "status": "bugs.mysql.com #113319: closed, fixed in 9.0.0; still wrong on 8.4.13 (checked 2026-12-01)",
   "title": "subquery_to_derived=on: scalar subquery with COUNT and HAVING returns 0 instead of NULL (COALESCE(...,0) after unnesting)",
   "switch_regex": "subquery_to_derived",
-  "script_regex_all": ["\\bcount\\s*\\(", "\\bhaving\\b"],
+  "script_regex_all": [
+   "\\bcount\\s*\\(",
+   "\\bhaving\\b"
+  ],
   "family_regex": "\\bcount\\s*\\(.*\\bhaving\\b"
  },
  {
@@ -16,7 +19,34 @@
   "status": "bugs.mysql.com #112243: verified (8.0.34), unfixed; still wrong on 8.4.13 (checked 2026-12-01)",
   "title": "subquery_to_derived=on: const table not detected, IN (COALESCE(const)) on a ZEROFILL UNIQUE column returns a row",
   "switch_regex": "subquery_to_derived",
-  "script_regex_all": ["zerofill", "\\bin\\s*\\(\\s*coalesce\\s*\\("],
+  "script_regex_all": [
+   "zerofill",
+   "\\bin\\s*\\(\\s*coalesce\\s*\\("
+  ],
   "family_regex": "zerofill"
+ },
+ {
+  "issue": 122041,
+  "ours": true,
+  "kind": "wrong_result",
+  "tracker": "bugs.mysql.com",
+  "status": "filed 2026-12-03 (mysql2, subquery_to_derived)",
+  "title": "subquery_to_derived: correlated scalar subquery with BIT_OR over no rows returns NULL instead of 0",
+  "switch_regex": "subquery_to_derived",
+  "script_regex_all": [
+   "(?i)\\bbit_(or|and|xor)\\s*\\("
+  ]
+ },
+ {
+  "issue": 121020,
+  "ours": false,
+  "kind": "wrong_result",
+  "tracker": "bugs.mysql.com",
+  "status": "Verified (9.7.1); mysql2 re-found it 2026-12-03 with a VARCHAR = INT correlation",
+  "title": "subquery_to_derived rewrites ORDER BY ... LIMIT 1 in a scalar subquery into MIN(), skipping NULLs",
+  "switch_regex": "subquery_to_derived",
+  "script_regex_all": [
+   "(?i)order\\s+by[^)]*\\blimit\\s+1\\b"
+  ]
  }
 ]
