@@ -1,8 +1,8 @@
-# Meeting with Prof. Nongpoh: ISSTA 2027 plan
+# Rule-Targeted LLM Fuzzing of Query Optimizers: progress and plan for ISSTA 2027
 
 Deadlines: abstract **8 Jan 2027**, paper **11 Jan 2027** (AoE). Limit: 18 pages, acmsmall, double-anonymous.
 
-## 1. Pitch (2 min)
+## 1. Summary
 
 Query optimizers apply hundreds of rewrite rules, and a bug in any one of them silently returns wrong results. Existing
 logic-bug fuzzers (SQLancer's TLP, NoREC and PQS; DQP) generate random queries and rely on chance to trigger a
@@ -89,7 +89,7 @@ measured reach.
 
 ## 5. Ideas, with a priority for each
 
-### For ISSTA 2027 (pick 1–2 with the professor)
+### For ISSTA 2027 (proposal: pick 1–2)
 
 1. **Assumption checking (candidate core contribution).** The LLM states each rule's *semantic assumption*, e.g.
    "`t2.a IS NULL` equals the index's hidden column" or "deduplicating raw strings equals deduplicating numbers". The
@@ -145,11 +145,11 @@ measured reach.
 - **Rule-pair hunting:** bugs that need two rules to interact.
 - **More engines:** MariaDB (the MySQL adapter mostly reuses) and CockroachDB.
 
-## 6. Questions for the professor
+## 6. Points to discuss
 
-1. **Novelty vs WhiteFox (OOPSLA'24) and DQP (SIGMOD'24):** an empirical, results-driven paper, or one core idea
+1. **Positioning vs WhiteFox (OOPSLA'24) and DQP (SIGMOD'24):** an empirical, results-driven paper, or one core idea
    (assumption checking or time-travel)?
-2. Which of the ISSTA ideas would he prioritize, given 5 weeks?
+2. Which of the ISSTA ideas to prioritize, given 5 weeks?
 3. **Team:** Niket and Janhvi want to join. How should authorship and roles work? Proposed:
    - Niket: the SQLancer comparison, and old builds for time-travel;
    - Janhvi: related work, the bug tracker, figures, and the background sections.
