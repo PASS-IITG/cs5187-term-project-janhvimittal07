@@ -1,0 +1,21 @@
+# DuckDB source is pinned by DUCKDB_VERSION; builds and run outputs are regenerable
+duckdb/
+build-asan/
+build-cov/
+.venv/
+__pycache__/
+*.profraw
+*.profdata
+corpus/seeds/
+results/*.log
+results/*.jsonl
+results/cov*/
+crashes/*.log
+.env
+gen/out/
+driver/driver*
+driver/*.o
+driver/*.dSYM
+
+# DuckDB spill / temp directories created when running from src/
+.tmp/
