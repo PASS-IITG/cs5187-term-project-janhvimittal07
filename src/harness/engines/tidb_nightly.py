@@ -100,8 +100,24 @@ def _pid() -> int | None:
         return None
 
 
-def healthy(timeout: int = 15) -> bool:
-    """/status can answer while DDL is hung (2026-12-02: every CREATE DATABASE hung for 80 min after /tmp filled up)."""
+def mem_frac() -> float:
+    """tidb-server RSS as a fraction of its MemoryMax cap (0 if unknown)."""
+    try:
+        pid = int((ROOT / "server.pid").read_text().split()[0])
+        rss = int(next(l for l in open(f"/proc/{pid}/status") if l.startswith("VmRSS")).split()[1]) * 1024
+        cap = os.environ.get("SLDF_TIDB_MEM", "2G")
+        cap_b = float(cap[:-1]) * {"K": 2**10, "M": 2**20, "G": 2**30}[cap[-1].upper()] if cap[-1].isalpha() else float(cap)
+        return rss / cap_b
+    except Exception:  # noqa: BLE001
+        return 0.0
+
+
+def healthy(timeout: int = 15, mem_limit: float = 0.7) -> bool:
+    """/status can answer while DDL is hung (2026-12-02: every CREATE DATABASE hung for 80 min after /tmp filled up).
+    Also unhealthy near the memory cap: per-case CREATE/DROP DATABASE (about 68K DDL jobs/h in tidb5) kept the heap at
+    ~90% of the hard limit, so GC thrashed, the memory arbitrator killed queries, and a 1500-case run took 65 min."""
+    if mem_frac() > mem_limit:
+        return False
     try:
         import pymysql
         c = pymysql.connect(host="127.0.0.1", port=PORT, user="root", autocommit=True, connect_timeout=timeout,
@@ -154,12 +170,28 @@ def stop() -> None:
     PIDFILE.unlink(missing_ok=True)
 
 
+# The hunt creates and drops a database per case (about 68K DDL jobs/h in tidb5): cap the caches that grow with the number of
+# schema objects and stop background auto-analyze, so the heap stays well below the MemoryMax cap. Global variables live in
+# the store, which start() wipes, so they are set after every start.
+TUNING = ["SET GLOBAL tidb_schema_cache_size = 67108864", "SET GLOBAL tidb_stats_cache_mem_quota = 134217728",
+          "SET GLOBAL tidb_enable_auto_analyze = OFF"]
+
+
+def tune() -> None:
+    import pymysql
+    c = pymysql.connect(host="127.0.0.1", port=PORT, user="root", autocommit=True, connect_timeout=15)
+    for q in TUNING:
+        c.cursor().execute(q)
+    c.close()
+
+
 def fresh(log=print) -> None:
     """Restart (frees the in-memory store) and check that DDL works; one more restart if it does not."""
     for attempt in (1, 2):
         stop()
         start()
         if healthy():
+            tune()
             return
         log(f"tidb: DDL health check failed after restart {attempt}")
     raise RuntimeError("tidb-server answers /status but DDL does not work after 2 restarts")

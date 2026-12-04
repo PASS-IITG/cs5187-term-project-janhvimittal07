@@ -279,6 +279,7 @@ class Hunt:
         gpath.write_text(code)
         if not ram_guard(self.dir, self.a.min_free_gb):
             return name, None
+        self.tidb_fresh("unhealthy before the generator run", only_if_unhealthy=True)
         m = gen_runner.run_generator(gpath, self.a.cases, 1, self.dir / "gens" / name, quiet=True)
         if not m.get("ok"):
             log(self.dir, f"{name}: generator failed: {m.get('rejected')}")
@@ -302,7 +303,7 @@ class Hunt:
         hits = self.dir / "gens" / name / "hits.jsonl"
         if not m.get("hits_unique"):
             return []
-        self.tidb_fresh("DDL probe failed before triage", only_if_unhealthy=True)
+        self.tidb_fresh("unhealthy (DDL probe or memory) before triage", only_if_unhealthy=True)
         if not ram_guard(self.dir, self.a.min_free_gb):
             return []
         if PG:
@@ -326,6 +327,7 @@ class Hunt:
     def scale(self, card: dict, st: dict, g: Path) -> None:
         if not ram_guard(self.dir, self.a.min_free_gb):
             return
+        self.tidb_fresh("unhealthy before the scale run", only_if_unhealthy=True)
         m = gen_runner.run_generator(g, self.a.scale_cases, 2, self.dir / "gens" / f"{st['best']}_scale", quiet=True)
         log(self.dir, f"{st['best']} scale run: {m.get('cases_run')} cases, hits={m.get('hits_unique')} {m.get('hit_kinds')}")
         triaged = self.triage(f"{st['best']}_scale", m, card) if m.get("ok") else []
