@@ -76,7 +76,7 @@ in the threats section.
 - **Artifact:** an export without `.git` (commit trailers contain names and session URLs) and without CLAUDE.md or home
   paths. Include the prompts, LLM responses, generators, rule cards, scripts and raw results.
 
-## 3. Owners (a hybrid of the prompt and TEAM_TASKS.md; reasons are given inline)
+## 3. Owners
 - **Prabhnoor:**
   - pinning
   - RQ2 hunts and ablation hunts
