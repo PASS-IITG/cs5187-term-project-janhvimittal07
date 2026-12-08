@@ -77,7 +77,7 @@ in the threats section.
   paths. Include the prompts, LLM responses, generators, rule cards, scripts and raw results.
 
 ## 3. Owners (a hybrid of the prompt and TEAM_TASKS.md; reasons are given inline)
-- **Prabhnoor (lead):**
+- **Prabhnoor:**
   - pinning
   - RQ2 hunts and ablation hunts
   - triage and filing
