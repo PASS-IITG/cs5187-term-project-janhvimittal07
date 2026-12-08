@@ -44,6 +44,8 @@ RQs: RQ1 new bugs · RQ2 rule reach vs SQLancer · RQ3 equal-budget vs SQLancer 
 | C1. Finds new optimizer logic bugs in 3 mature engines | a bug table (engine, rule, default settings?, status) | 11 filed (TiDB 8, MySQL 2, PG 1) | confirmation status; more bugs (target 15+) |
 | C2. Rule targeting reaches rules that random generation rarely reaches | how often each targeted rule fires per 1K queries, ours vs SQLancer | per-hunt reach logs | **replay SQLancer's query logs with rule tracing** (cheap; this is the core evidence) |
 | C3. Beats SQLancer at equal budget | same machine, same wall-clock, 3 reps on TiDB, MySQL and PG | none | SQLancer runs; our RQ2 hunts on pinned builds |
+| C3b. The gain comes from the generators, not only the oracle (Mozi already compares results across optimizer settings) | SQLancer's queries run through our on/off oracle | none | replay Niket's SQLancer logs through the oracle (no LLM calls, a few hours) |
+| C3c. Generators beat writing queries directly | the LLM writes queries directly at the same dollar budget | none | new ablation hunt on TiDB (more important than Sonnet-only; drop that one first if the budget is short) |
 | C4. Each component matters | ablations: no cards, no feedback, Sonnet only | saved r1…rk generators (106 files) | "no feedback" = replay r1 vs final (free); "no cards" and "Sonnet only" need new hunts |
 | C5. Cheap and largely automated | API-equivalent cost per hunt and per bug; triage reduction (raw → clusters) | costs.jsonl (≈ $8.5 a hunt, 1–14 h); clustering logs | aggregate into one table |
 | DuckDB | — | 16 issues, but **only 6 from hunt1** (the current pipeline); the rest came from course-era fuzzers | **report only the 6 under RQ1**; mention the other 10 as course-project prior work, or re-hunt DuckDB |
@@ -68,8 +70,9 @@ in the threats section.
   - RQ2 table and curve (bugs over time)
   - ablation table
   - cost table
-- **Sections** (≈ 18 pages): Intro 2, Background 1.5, Approach 4, Implementation 1, Evaluation 6, Discussion and Threats
-  1.5, Related Work 1.5, Conclusion 0.5.
+- **Formal model (about 1 page inside Approach):** definitions of a rule r = (M_r, T_r) and the on/off oracle proposition with its exclusions; the reach model Pr[reach] = ∏p_i stated as a prediction that the rule-reach replay tests; one algorithm box for the hunt loop. No theorems for their own sake. The disagreement set Δ is a stretch goal: go/no-go on 17 Dec, judged by whether it rediscovers #74137 and #74145. Evidence for this scope: QPG, TitanFuzz and SQLxDiff (ISSTA'25) have no theorems, only definitions, equations and algorithm boxes, and their weight is in the evaluation (SQLxDiff spends about 45% of its pages there).
+- **Sections** (≈ 18 pages): Intro 2, Background 1.5, Approach 4, Implementation 1, Evaluation 7, Discussion and Threats
+  0.5–1, Related Work 1.5, Conclusion 0.5.
 - **Artifact:** an export without `.git` (commit trailers contain names and session URLs) and without CLAUDE.md or home
   paths. Include the prompts, LLM responses, generators, rule cards, scripts and raw results.
 
@@ -87,7 +90,7 @@ in the threats section.
   - writing the Implementation section and the RQ2 subsection
 - **Janhvi (built the static hints extractor in the course project, `src/static/`):**
   - extracting rule cards for `tidb_opt_*` from the source with static analysis: her skill, and the next hunt targets
-  - related-work table and bug tracker
+  - related-work table and bug tracker; must also cover SQLxDiff and QTRAN (ISSTA'25) and arXiv 2505.02012 and 2510.06663 (LLMs for DBMS testing); check every venue on DBLP
   - writing the Background, Related Work and Threats sections
   - the pipeline figure
 - **Claude:**
