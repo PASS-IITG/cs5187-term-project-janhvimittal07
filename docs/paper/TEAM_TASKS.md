@@ -1,5 +1,7 @@
 # Team tasks (ISSTA 2027; experiments freeze 22 Dec, paper due 11 Jan)
 
+> Roles and dates updated in PLAN.md (8 Dec): Janhvi also extracts tidb_opt_* rule cards; Niket also logs SQLancer queries for the reach replay.
+
 Work on your own branch off `multi-engine-tidb-mysql` and merge through pull requests. Do not file anything upstream:
 send candidate bugs to Prabhnoor, who files everything (this avoids duplicate reports).
 
