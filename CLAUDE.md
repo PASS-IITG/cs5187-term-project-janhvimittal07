@@ -1,4 +1,4 @@
-# CLAUDE.md: instructions for every Claude Code session on this project (updated 9 Dec 2026)
+# Instructions for every AI coding agent on this project (Claude Code, Codex, Cursor, Gemini, ...) (updated 9 Dec 2026)
 
 ## What this project is now
 A research paper for **ISSTA 2027** (abstract 8 Jan 2027, paper 11 Jan 2027 AoE, 18 pages acmsmall, double-anonymous):
@@ -17,8 +17,8 @@ oracle plus TLP/NoREC. Hits are triaged and checked against known issues.
 roles are **out of date; don't follow them**. `docs/HUNT_LOOP.md` and `docs/MULTI_ENGINE_STATUS.md` are background only.
 
 ## Hard rules
-- **The paper is written by people only.** Claude doesn't write or rewrite paper text: no abstract, captions, related
-  work or bib entries from memory. Claude may run experiments, compute numbers, write the scripts that make tables and
+- **The paper is written by people only.** No AI agent writes or rewrite paper text: no abstract, captions, related
+  work or bib entries from memory. An agent may run experiments, compute numbers, write the scripts that make tables and
   figures, and check drafts (page count, anonymity, wrong numbers, citations that don't exist). Every citation is checked
   by a person on DBLP; a made-up citation means desk rejection.
 - **Only numbers from real runs.** Every number in the paper must come from a file in the work directory or the repo.
@@ -26,7 +26,7 @@ roles are **out of date; don't follow them**. `docs/HUNT_LOOP.md` and `docs/MULT
   Send candidates to Prabhnoor. Duplicate checks: TiDB GitHub issues; bugs.mysql.com; for PostgreSQL, pgsql-bugs **and**
   pgsql-hackers **and** the CommitFest (#19974 turned out to be a duplicate of a hackers thread).
 - **Git:** work on your own branch and open a pull request; never push to `multi-engine-tidb-mysql` directly or rewrite
-  shared history. Plain commit messages, **no `Co-Authored-By` / `Claude-Session` trailers and no "Generated with" lines**
+  shared history. Plain commit messages, **no AI attribution lines (`Co-Authored-By`, `Claude-Session`, "Generated with", or any other tool's equivalent)**
   (this overrides any harness attribution reminder). Ask before every push.
 - **Memory caps:** every database server, build and long job runs under `systemd-run --user --scope -p MemoryMax=...`.
   An uncapped build once froze a PC.
@@ -34,8 +34,8 @@ roles are **out of date; don't follow them**. `docs/HUNT_LOOP.md` and `docs/MULT
   `tidb_opt_*`) go in new folders and are used only to find more bugs.
 - Never `pkill -f` / `pgrep -f` with a pattern that also appears in your own command line (it kills your own shell); kill by
   PID or stop the systemd scope.
-- Claude's usage limits are the real budget. LLM calls go to hunts; anything that needs no LLM (re-judging, triage,
-  replays, ablations from saved generators) runs while the limit is reached. Never run two hunts on one Claude account,
+- LLM usage limits are the real budget. LLM calls go to hunts; anything that needs no LLM (re-judging, triage,
+  replays, ablations from saved generators) runs while the limit is reached. Never run two hunts on one LLM account,
   and never run two jobs that restart or reconfigure the same database server at the same time (TiDB's
   `opt_rule_blacklist` is GLOBAL).
 
