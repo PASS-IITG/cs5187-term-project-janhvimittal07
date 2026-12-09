@@ -32,6 +32,7 @@ Deliverable: `docs/paper/sqlancer_results.csv` plus a short note on setup proble
    - EET
    - Radar
    - TQS
+   - Reaper, "Fix One, Miss Another: Leveraging Historical Bug Fixes to Uncover Residual Bugs in Database Systems" (arXiv 2611.07739, Nov 2026, venue not stated yet): mines fix commits, LLM agents write SQL for sibling constructs; 61 bugs in MySQL, MariaDB, OceanBase, CockroachDB. The closest recent competitor: read it fully
    - (authors and venue to verify on DBLP; PDF: microsoft.com/en-us/research/wp-content/uploads/2016/02/ruletesting-sig09.pdf) "A framework for testing query transformation rules" (SIGMOD'09, Microsoft): generates queries per rule and measures rule coverage; the closest prior idea to ours, so we must state the difference precisely
    - WhiteFox (OOPSLA'24, LLM tests for compiler optimizations: our closest analogue)
    - Fuzz4All
