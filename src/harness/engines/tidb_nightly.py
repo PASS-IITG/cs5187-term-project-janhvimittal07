@@ -62,7 +62,10 @@ def installed() -> dict | None:
 
 
 def update() -> tuple[dict, bool]:
-    """Install the newest nightly unless it is installed already. Returns (build, changed)."""
+    """Install the newest nightly unless it is installed already. Returns (build, changed).
+    A PINNED file next to `current` freezes the build for the paper experiments (docs/paper/PINNED.md)."""
+    if (ROOT / "PINNED").exists() and installed():
+        return installed(), False
     new, cur = latest(), installed()
     if cur and cur.get("released") == new["released"]:
         return cur, False
