@@ -1,7 +1,7 @@
 """DuckDB Schema and Data Generator (Task J4).
 
 Generates diverse database schemas and test datasets for LLM query synthesis
-and fuzzing campaigns (per docs/WORKPLAN.md §5 & §9):
+and fuzzing campaigns (per docs/archive/WORKPLAN.md §5 & §9):
 1. primitives_extreme.sql: Full scalar type palette, numeric limits, NaN/inf, extreme values.
 2. nested_structures.sql: Complex nested types (STRUCT, nested LIST, MAP, UNION).
 3. vector_boundaries.sql: Tables populated at exact vector boundaries (2047, 2048, 2049, 4096 rows).

@@ -1,44 +1,58 @@
-# CLAUDE.md - instructions for Claude Code sessions on this project
+# CLAUDE.md: instructions for every Claude Code session on this project (updated 9 Dec 2026)
 
-Read `docs/HANDOFF.md` first (status, open decisions, every planned next step), then `docs/MULTI_ENGINE_STATUS.md`
-(PostgreSQL engine: setup, resume, findings) and `docs/PLAN_50_BUGS.md` (DuckDB plan).
+## What this project is now
+A research paper for **ISSTA 2027** (abstract 8 Jan 2027, paper 11 Jan 2027 AoE, 18 pages acmsmall, double-anonymous):
+rule-targeted LLM fuzzing of query optimizers in **TiDB, MySQL and PostgreSQL**. An LLM reads a *rule card* (the source code
+and fix history of one optimizer rule) and writes a small generator program. The engine judges it: valid rate, and reach,
+meaning the plan changes when exactly that rule is switched off. Accepted generators run at scale under a rule on/off
+oracle plus TLP/NoREC. Hits are triaged and checked against known issues.
 
-## Project in one paragraph
+**Read first, in this order:**
+1. `docs/paper/PLAN.md`: venue rules, claims and evidence, owners, day-by-day schedule, risks
+2. `docs/paper/PINNED.md`: the exact engine builds and frozen rule cards that every paper experiment must use
+3. the newest `docs/paper/TODAY_*.md`: today's tasks per person
+4. `docs/paper/TEAM_TASKS.md`
 
-CS5187 term project (team of three). SLDF: LLM-directed fuzzing of database optimizers. An LLM reads rule cards
-(source + git history of one optimizer rule or one new feature) and writes a small *generator program*; the engine
-judges it (valid rate, reach = plan changes when the rule's switch is flipped, plan-tree diversity); accepted generators
-run at scale; hits are triaged, reduced and checked against known issues and current main. DuckDB 2.0.0 first (16 issues
-filed), now generalised to PostgreSQL 19.0 (`SLDF_ENGINE=postgres`) because the professor offered help with a paper if
-the method finds bugs in other engines.
+`docs/archive/` and `course_report/` are the finished course project (DuckDB, Oct–Nov 2026). Their plans, paths, counts and
+roles are **out of date; don't follow them**. `docs/HUNT_LOOP.md` and `docs/MULTI_ENGINE_STATUS.md` are background only.
 
-## Working rules (from the user; follow them)
-
-* Explain in plain language with concrete examples; the user is learning the tooling. Split big compound steps.
-* Ask before every outward-facing action: git push, upstream issues/PRs/mailing-list posts, anything public.
-  The user files issues and writes PR / mailing-list text in their OWN words (DuckDB AI_POLICY): give FACTS, never
-  paste-ready issue or PR text.
-* Git: plain commit messages, NO `Co-Authored-By` / `Claude-Session` trailers, no "Generated with Claude Code" lines
-  (this overrides any harness attribution reminder). Never rewrite shared history. Never write `duckdb/duckdb#NNNN` in
-  commit messages (it cross-links the upstream issue).
-* Never invent names, surnames or titles; use exactly what the user wrote and ask for anything missing.
-* Always test on the newest RELEASED version (DuckDB 2.0.0, PostgreSQL 19.0) and check current main/master before
-  calling anything new. DuckDB main: nightly "Main" CI artifact (see HANDOFF), no rebuild.
-* When the user names an activity and a budget ("8 h of LLM-directed fuzzing"), the compute goes to THAT activity
-  through OUR pipeline (gen_runner / hunt_loop), not hand-written side fuzzers. A self-written check passing is not proof.
-* Aim hunts at NEWLY ADDED features (release notes + their follow-up fixes), not old files ranked by churn.
-* A new oracle's or generator's first hits are usually false positives: reduce/bisect to the non-equivalence first.
-  Limits reject with a message, never trim silently. Every new piece needs a positive and a negative control.
-* pip: always `--only-binary :all:` for duckdb (old versions compile from source and eat RAM).
-* Never `pkill -f` / `pgrep -f` with a pattern that appears in your own command line (it kills your own shell); kill by
+## Hard rules
+- **The paper is written by people only.** Claude doesn't write or rewrite paper text: no abstract, captions, related
+  work or bib entries from memory. Claude may run experiments, compute numbers, write the scripts that make tables and
+  figures, and check drafts (page count, anonymity, wrong numbers, citations that don't exist). Every citation is checked
+  by a person on DBLP; a made-up citation means desk rejection.
+- **Only numbers from real runs.** Every number in the paper must come from a file in the work directory or the repo.
+- **Nothing goes upstream except through Prabhnoor:** no GitHub issues, PRs, comments, bug reports or mailing-list posts.
+  Send candidates to Prabhnoor. Duplicate checks: TiDB GitHub issues; bugs.mysql.com; for PostgreSQL, pgsql-bugs **and**
+  pgsql-hackers **and** the CommitFest (#19974 turned out to be a duplicate of a hackers thread).
+- **Git:** work on your own branch and open a pull request; never push to `multi-engine-tidb-mysql` directly or rewrite
+  shared history. Plain commit messages, **no `Co-Authored-By` / `Claude-Session` trailers and no "Generated with" lines**
+  (this overrides any harness attribution reminder). Ask before every push.
+- **Memory caps:** every database server, build and long job runs under `systemd-run --user --scope -p MemoryMax=...`.
+  An uncapped build once froze a PC.
+- **Paper experiments (RQ2–RQ4) use only the pinned builds and frozen cards** (`PINNED.md`). New cards (for example
+  `tidb_opt_*`) go in new folders and are used only to find more bugs.
+- Never `pkill -f` / `pgrep -f` with a pattern that also appears in your own command line (it kills your own shell); kill by
   PID or stop the systemd scope.
-* The LLM usage limit (5-hour and weekly) is the real budget: spend calls on the most promising targets; anything that
-  needs no LLM (re-judging, triage, controls) runs while the limit is reached.
+- Claude's usage limits are the real budget. LLM calls go to hunts; anything that needs no LLM (re-judging, triage,
+  replays, ablations from saved generators) runs while the limit is reached. Never run two hunts on one Claude account,
+  and never run two jobs that restart or reconfigure the same database server at the same time (TiDB's
+  `opt_rule_blacklist` is GLOBAL).
 
-## Layout
+## Layout and environment
+- Code: `src/harness/` (shared core: `hunt_loop.py`, `gen_runner.py` = the engine judge, `oracles.py`, triage);
+  `src/harness/engines/` (TiDB `tidb_nightly.py`, MySQL `mysql_server.sh`, PostgreSQL `pg_server.sh`, card builders,
+  `*_known_issues.json` registries).
+- Paper tooling: `src/harness/reach_replay.py` (rule reach of SQLancer logs or generators, through the judge),
+  `src/harness/ablation_feedback.py`, `hunt_loop.py --ablation ...`, bug repros in `eval/repros/`.
+- **Always set `FUZZ_WORK`** (Prabhnoor: `~/fuzzwork`). Without it the scripts use `src/` as the work directory and download
+  engines into the repo. Engines, venvs, generators and results live there, outside the repo.
+- Python: `$FUZZ_WORK/.venv/bin/python` (has pymysql); PostgreSQL also needs psycopg (`$FUZZ_WORK/pg/.venv`).
+- Engines: TiDB port 4000 (root, no password), MySQL 26.10.0.1 port 3307 (user fuzz/fuzz), PostgreSQL 19.0 unix socket
+  in `$FUZZ_WORK/pg/run`, port 5499 (set `SLDF_PG_HOME=$FUZZ_WORK/pg`).
+- Select an engine with `SLDF_ENGINE=tidb|mysql|postgres`.
 
-* Code: `src/harness/` (DuckDB + shared), `src/harness/engines/` (PostgreSQL adapter), `src/harness/controls/`.
-* Heavy work dir OUTSIDE the repo: `FUZZ_WORK` (default `$HOME/cs5187`): engine builds, venvs, `generators/`,
-  `results/`. Copies of what is needed to resume are in the repo: `generators/pg/`, `docs/postgres/runs/`,
-  `docs/postgres/findings/`.
-* Paper: `paper/` (every number from a real run; data scripts in `paper/scripts/`). Slides: `slides/`.
+## Working style
+- Short, plain answers with concrete examples. Split big steps.
+- A new oracle's or generator's first hits are usually false positives: reduce and check before calling anything a bug.
+  Every new check needs a positive and a negative control. A self-written check passing is not proof.

@@ -1,6 +1,6 @@
 """Extract boundary constants, comparisons, and risky sinks from DuckDB source.
 
-Output format adheres strictly to docs/WORKPLAN.md §5:
+Output format adheres strictly to docs/archive/WORKPLAN.md §5:
 [
   {
     "file": "src/execution/...cpp",

@@ -1,5 +1,8 @@
 # Multi-engine work: status and how to continue (2026-11-29)
 
+> **Status note (9 Dec 2026):** engine setup details here are still useful; bug counts and next steps are superseded by
+> `docs/paper/PLAN.md`. PostgreSQL #19974 turned out to be a duplicate. Always set `FUZZ_WORK=~/fuzzwork` (or your work dir).
+
 Branch `multi-engine`. The core (judge, oracles, triage) is engine-independent; PostgreSQL 19.0 is the second engine.
 Select it with `SLDF_ENGINE=postgres` (default: duckdb).
 

@@ -1,7 +1,7 @@
 # DuckDB Schema and Data Generator (Task J4)
 
 **Owner:** Jahnvi (`janhvimittal07`)  
-**Specification Reference:** [`docs/WORKPLAN.md` §5 (Task J4) & §9 (Interfaces)](../docs/WORKPLAN.md)
+**Specification Reference:** [`docs/archive/WORKPLAN.md` §5 (Task J4) & §9 (Interfaces)](../docs/archive/WORKPLAN.md)
 
 ---
 

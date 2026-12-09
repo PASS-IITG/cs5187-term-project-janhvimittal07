@@ -2,7 +2,7 @@
 
 **Owner:** Jahnvi (`janhvimittal07`)  
 **Context:** CS-5187 Term Project — Directed LLM-Guided Fuzzing of DuckDB  
-**Specification Reference:** [`docs/WORKPLAN.md` §5 (Tasks J1 & J2)](../docs/WORKPLAN.md)
+**Specification Reference:** [`docs/archive/WORKPLAN.md` §5 (Tasks J1 & J2)](../docs/archive/WORKPLAN.md)
 
 ---
 

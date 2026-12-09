@@ -1,3 +1,5 @@
+> **Status note (9 Dec 2026):** this guide is for the DuckDB course project. For the current multi-engine work and the paper, read `../CLAUDE.md` and `../docs/paper/PLAN.md` first.
+
 # `src/` — your code
 
 Put **all your project code here** (tool, scripts, experiments, notebooks —
@@ -86,7 +88,7 @@ seed corpus, run logs); none of it is committed. Confirmed, minimized
 reproducers go in `crashes/`; summary numbers used in the paper go in
 `paper/data/`.
 
-See [`../docs/WORKPLAN.md`](../docs/WORKPLAN.md) for who does what and the task list.
+See [`../docs/archive/WORKPLAN.md`](../docs/archive/WORKPLAN.md) for who does what and the task list.
 
 ## Reproducing the paper (DuckDB 2.0.0)
 
@@ -102,7 +104,7 @@ git clone https://github.com/duckdb/duckdb $FUZZ_WORK/duckdb && git -C $FUZZ_WOR
 |---|---|---|
 | A classic | SQLsmith on an ASan build, differential sweeps, issue replay | `src/build.sh` (ASan build), then `$PY harness/fuzz.py all`, `$PY harness/campaign.py` |
 | B features | trigger / window / join / bottom-up fuzzers | `$PY harness/fuzz_triggers.py`, `fuzz_windows.py`, `fuzz_joins.py`, `bottomup.py` |
-| C hints + LLM | hints, feature cards, dossiers; LLM-written generators | `$PY harness/targeted_run.py --hours 12` (see `docs/RUNBOOK_TARGETED_RUN.md`) |
+| C hints + LLM | hints, feature cards, dossiers; LLM-written generators | `$PY harness/targeted_run.py --hours 12` (see `docs/archive/RUNBOOK_TARGETED_RUN.md`) |
 | D rule loop | rule cards + hypothesis-first generators + engine judge | see below and `docs/HUNT_LOOP.md` |
 
 Method D (needs Claude Code logged in; the LLM gets read-only tools on the DuckDB source only):

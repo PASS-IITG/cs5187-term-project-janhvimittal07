@@ -3,7 +3,7 @@
     python harness/targeted_run.py --hours 12                # the real run
     python harness/targeted_run.py --smoke                   # ~15 minute end-to-end self-test of every phase
 
-What it does, in order (see docs/RUNBOOK_TARGETED_RUN.md for the reasoning):
+What it does, in order (see docs/archive/RUNBOOK_TARGETED_RUN.md for the reasoning):
   0 preflight   version gate: refuses to start unless the wheel, source tree and ASan build are the released 2.0.0
   1 pack        builds the new-2.0 seed set, new-code hints and feature cards if missing
   2 trig        trigger fuzzer (new feature; emulation / persistence / INTERNAL oracles)       } wheel-based, light
@@ -285,7 +285,7 @@ class Run:
 
 
     def audit(self) -> int:
-        """Mechanical check of the requirements in docs/AGENT_BRIEF.md. 'Finished' may only be said if this returns 0."""
+        """Mechanical check of the requirements in docs/archive/AGENT_BRIEF.md. 'Finished' may only be said if this returns 0."""
         results: list[tuple[bool, str]] = []
 
         def chk(ok: bool, msg: str) -> None:
@@ -405,7 +405,7 @@ class Run:
     def report(self) -> None:
         import verify_finding
         self.log("report", 0, 0, "collecting candidates")
-        for extra in ("asan-agent", "asan-agent2"):                 # SQL written by the AI agent itself (docs/AGENT_BRIEF.md, phase B)
+        for extra in ("asan-agent", "asan-agent2"):                 # SQL written by the AI agent itself (docs/archive/AGENT_BRIEF.md, phase B)
             h = OUT / extra / "hits.jsonl"
             if h.exists():
                 shutil.copy(h, OUT / "hits" / f"{extra.replace('-', '_')}__hits.jsonl")

@@ -1,5 +1,8 @@
 # Rule-targeted hunt loop (automated)
 
+> **Status note (9 Dec 2026):** this file describes the DuckDB origin of the method. The current code is `src/harness/hunt_loop.py`
+> (multi-engine; see its docstring and `--help`). Current plan and numbers: `docs/paper/PLAN.md`.
+
 This is the method that found upstream issues 28531, 28532 and 28534 (and an unfiled UBIGINT bug) on 2026-11-07, turned into a
 loop that runs without a person in it. A person still reads every candidate and decides whether to file.
 
