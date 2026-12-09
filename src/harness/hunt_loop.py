@@ -229,7 +229,15 @@ class Hunt:
     def prompt(self, card: dict, name: str, feedback: str, prev: str = "") -> str:
         p = METHOD.format(edge_keys=", ".join(sorted(gen_runner_edges())), name=name, model=f"claude-{self.model_now}",
                           target=json.dumps(card["target"]), known=known_list())
-        p += "\n\n## Target card\n\n" + ((CARD_OUT if PG else rule_targets.OUT) / f"{card['name']}.md").read_text()
+        abl = self.a.ablation
+        if abl == "no-cards":        # RQ4: the target's name and switch only, no source / preconditions / fix history
+            p += f"\n\n## Target\n\n{card['name']} (switch: {json.dumps(card['target'])})"
+        else:
+            p += "\n\n## Target card\n\n" + ((CARD_OUT if PG else rule_targets.OUT) / f"{card['name']}.md").read_text()
+        if abl == "direct-queries":  # RQ4: the LLM writes the test cases themselves; the file only replays them
+            p += DIRECT_QUERIES
+        if abl == "no-feedback":     # RQ4: every round writes a new generator from scratch, without engine measurements
+            prev, feedback = "", ""
         if prev:           # repair round: no file tools; the previous generator is the structure to fix
             p += ("\n\n## Your previous generator for this target\n\nYou have no file tools in this round. Fix the generator "
                   "below using the feedback and answer with the complete Python file only.\n\n```python\n" + prev[:20000] + "\n```")
@@ -272,6 +280,8 @@ class Hunt:
         (self.dir / "llm" / f"{name}.response.md").write_text(resp)
         code = extract_code(resp)
         bad = gen_runner.static_check(code)
+        if self.a.ablation == "direct-queries" and (DIRECT_RE.search(code) or "CASES" not in code):
+            bad = bad + ["direct-queries ablation: generate(rng) may only pick from the literal CASES list"]
         gpath = WORK / "generators" / f"{name}.py"
         if bad:
             log(self.dir, f"{name}: rejected by the static check: {bad[:3]}")
@@ -450,6 +460,17 @@ def gen_runner_edges() -> list[str]:
     return list(edge_values.EDGES)
 
 
+DIRECT_QUERIES = """
+
+## Ablation: write the test cases directly (this overrides the generator instructions above)
+Do NOT write a program that composes queries. Write the test cases yourself, by hand, as literal data: a module-level list
+`CASES` of 40 complete test cases (each {"setup": [...], "queries": [...]}, the same shape generate() returns), every one
+aimed at the target, and `def generate(rng): return CASES[rng.randrange(len(CASES))]`. No other use of rng,
+no loops or helper functions that build SQL. META stays as described."""
+
+DIRECT_RE = re.compile(r"rng\.(?!randrange\(len\(CASES\)\))")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--run", required=True)
@@ -468,6 +489,8 @@ def main() -> None:
     ap.add_argument("--fallback-model", default="sonnet", help="author model after 2 consecutive failures of --model ('' = none)")
     ap.add_argument("--max-llm-failures", type=int, default=4, help="consecutive failed LLM calls (usage limit, network) before stopping cleanly")
     ap.add_argument("--max-triage", type=int, default=40)
+    ap.add_argument("--ablation", choices=["none", "no-cards", "no-feedback", "direct-queries"], default="none",
+                    help="paper RQ4 variants (Sonnet-only: --model sonnet --repair-model sonnet)")
     ap.add_argument("--no-search", action="store_true")
     ap.add_argument("--since", default="2026-03-01")
     ap.add_argument("--no-cheap-repair", dest="cheap_repair", action="store_false",
