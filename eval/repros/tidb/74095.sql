@@ -1,0 +1,9 @@
+CREATE TABLE n(k INT);
+CREATE TABLE i(w INT, v INT);
+INSERT INTO n VALUES (1);
+
+SELECT s, s IS NULL
+FROM (SELECT (SELECT count(*) + 0 FROM i WHERE i.w = n.k HAVING max(i.v) IS NOT NULL) AS s FROM n) q;
+
+SELECT n.k FROM n
+WHERE (SELECT count(*) + 0 FROM i WHERE i.w = n.k HAVING max(i.v) IS NOT NULL) IS NULL;

@@ -24,7 +24,7 @@ particular rule together with the conditions it needs.
 
 **DuckDB 2.0 (course project):** 16 confirmed issues, 5 fixed.
 
-**New, 11 bugs (since 30 Nov):**
+**New, 10 bugs (since 30 Nov; PostgreSQL #19974 later found to be a duplicate):**
 
 | Engine | Bug | Setting |
 |---|---|---|
@@ -36,7 +36,7 @@ particular rule together with the conditions it needs.
 | TiDB | #74094 panic; #74095 and #74096 wrong results after decorrelation (#74096 severity/critical) | |
 | MySQL 26.10 | #122042 semijoin LooseScan loses rows when types or collations differ | default optimizer |
 | MySQL 26.10 | #122041 subquery_to_derived: BIT_OR over no rows gives NULL instead of 0 | opt-in |
-| PostgreSQL 19.0 | #19974 whole-row `IS NOT NULL` folded to false (virtual generated column + dropped column, new in 19) | default |
+| PostgreSQL 19.0 | (duplicate of a pgsql-hackers thread, CF 7494) #19974 whole-row `IS NOT NULL` folded to false (virtual generated column + dropped column, new in 19) | default |
 
 - **Rediscoveries:** the hunts also re-found known bugs (e.g. TiDB #73029, #72850; MySQL #121020), which serves as a
   sanity check.

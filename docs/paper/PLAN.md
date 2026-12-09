@@ -41,7 +41,7 @@ RQs: RQ1 new bugs · RQ2 rule reach vs SQLancer · RQ3 equal-budget vs SQLancer 
 
 | Claim | Evidence needed | Have | Gap |
 |---|---|---|---|
-| C1. Finds new optimizer logic bugs in 3 mature engines | a bug table (engine, rule, default settings?, status) | 11 filed (TiDB 8, MySQL 2, PG 1) | confirmation status; more bugs (target 15+) |
+| C1. Finds new optimizer logic bugs in 3 mature engines | a bug table (engine, rule, default settings?, status) | 10 new (TiDB 8, MySQL 2); PG #19974 was a duplicate | confirmation status; more bugs (target 15+) |
 | C2. Rule targeting reaches rules that random generation rarely reaches | how often each targeted rule fires per 1K queries, ours vs SQLancer | per-hunt reach logs | **replay SQLancer's query logs with rule tracing** (cheap; this is the core evidence) |
 | C3. Beats SQLancer at equal budget | same machine, same wall-clock, 3 reps on TiDB, MySQL and PG | none | SQLancer runs; our RQ2 hunts on pinned builds |
 | C3b. The gain comes from the generators, not only the oracle (Mozi already compares results across optimizer settings) | SQLancer's queries run through our on/off oracle | none | replay Niket's SQLancer logs through the oracle (no LLM calls, a few hours) |

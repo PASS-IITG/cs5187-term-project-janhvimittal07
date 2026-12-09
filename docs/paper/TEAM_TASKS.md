@@ -9,7 +9,7 @@ send candidate bugs to Prabhnoor, who files everything (this avoids duplicate re
 Goal: a fair, equal-budget comparison against SQLancer on the same engine builds we fuzz.
 1. Build SQLancer (https://github.com/sqlancer/sqlancer, Java 11+, `mvn package -DskipTests`). Record the commit hash.
 2. Engines and versions, which must match ours exactly:
-   - TiDB nightly at commit 2dc1d090 (unistore, port 4000)
+   - TiDB nightly at commit 5d20b5fc (unistore, port 4000); exact versions and hashes in PINNED.md
    - MySQL 26.10.0.1 (port 3307)
    - PostgreSQL 19.0 (port 5499)
    - DuckDB 2.0.0
@@ -32,6 +32,7 @@ Deliverable: `docs/paper/sqlancer_results.csv` plus a short note on setup proble
    - EET
    - Radar
    - TQS
+   - (authors and venue to verify on DBLP; PDF: microsoft.com/en-us/research/wp-content/uploads/2016/02/ruletesting-sig09.pdf) "A framework for testing query transformation rules" (SIGMOD'09, Microsoft): generates queries per rule and measures rule coverage; the closest prior idea to ours, so we must state the difference precisely
    - WhiteFox (OOPSLA'24, LLM tests for compiler optimizations: our closest analogue)
    - Fuzz4All
    - recent LLM-based DBMS fuzzers (2024–2026)

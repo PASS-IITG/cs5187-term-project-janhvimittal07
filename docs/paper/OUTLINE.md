@@ -22,7 +22,7 @@ Optimizers have hundreds of rewrite rules, and most bugs sit in rare rule-data c
 ## Contributions
 - C1: the method (rule cards, generator synthesis, on/off oracle, judge feedback loop).
 - C2: an engine-agnostic implementation for DuckDB, TiDB, MySQL and PostgreSQL.
-- C3: **N new bugs** (so far 16 in DuckDB from the course project, plus 11 new: TiDB 8, MySQL 2, PostgreSQL 1; only 6 of the 16 DuckDB issues came from the current pipeline).
+- C3: **N new bugs** (so far 16 in DuckDB from the course project, plus 10 new: TiDB 8, MySQL 2 (PostgreSQL #19974 turned out to duplicate a pgsql-hackers thread); only 6 of the 16 DuckDB issues came from the current pipeline).
 - C4: evaluation against SQLancer under equal budget, plus ablations.
 
 ## Evaluation (research questions)
@@ -38,7 +38,7 @@ Optimizers have hundreds of rewrite rules, and most bugs sit in rare rule-data c
 | DuckDB 2.0 | 16 (5 fixed) | course project |
 | TiDB nightly | 8 | #74093 join-key cast drops rows; #74082/#74083 triaged major |
 | MySQL 26.10 | 2 | #122042 LooseScan loses rows (default optimizer); #122041 BIT_OR |
-| PostgreSQL 19.0 | 1 | #19974 whole-row IS NOT NULL folded to false (virtual generated columns, new in 19) |
+| PostgreSQL 19.0 | 0 (1 duplicate) | #19974 whole-row IS NOT NULL folded to false (virtual generated columns, new in 19) |
 
 ## Timeline (superseded by PLAN.md)
 | Dates | Work |

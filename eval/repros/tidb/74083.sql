@@ -1,0 +1,10 @@
+CREATE TABLE t0(id INT PRIMARY KEY, a INT);
+CREATE TABLE t1(id INT PRIMARY KEY, a INT, KEY ia(a));
+CREATE TABLE t2(id INT PRIMARY KEY, a INT, c INT, KEY ia(a));
+INSERT INTO t0 VALUES (100, 7);
+INSERT INTO t1 VALUES (100, 7);
+INSERT INTO t2 VALUES (101, 7, 9);
+ANALYZE TABLE t0;
+
+SELECT /*+ SET_VAR(tidb_opt_join_reorder_through_sel=ON) */ t0.id, t1.id, t2.id, t2.c
+FROM (t2 RIGHT JOIN t1 ON t1.a = t2.a) RIGHT JOIN t0 ON t0.a = t1.a AND t2.c <=> NULL;
