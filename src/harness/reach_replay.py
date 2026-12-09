@@ -28,7 +28,18 @@ CARDS = {"tidb": "targeted/rule_cards_tidb", "mysql": "targeted/rule_cards_mysql
 
 def rule_targets() -> dict[str, dict]:
     idx = json.loads((runner.WORK / "results" / CARDS[engines.current_name()] / "index.json").read_text())
-    return {c["name"]: c["target"] for c in idx if c.get("target")}
+    out = {c["name"]: c["target"] for c in idx if c.get("target")}
+    if engines.current_name() == "postgres":       # only 2 feature cards have a switch: add every planner enable_* setting
+        out.update({s: {"setting": s} for s in PG_ENABLE})
+    return out
+
+
+# PostgreSQL 19 planner settings that are on by default (SET ... = off penalises, not removes, a plan type)
+PG_ENABLE = ["enable_async_append", "enable_bitmapscan", "enable_distinct_reordering", "enable_eager_aggregate", "enable_gathermerge",
+             "enable_group_by_reordering", "enable_hashagg", "enable_hashjoin", "enable_incremental_sort", "enable_indexonlyscan",
+             "enable_indexscan", "enable_material", "enable_memoize", "enable_mergejoin", "enable_nestloop",
+             "enable_parallel_append", "enable_parallel_hash", "enable_partition_pruning", "enable_presorted_aggregate", "enable_self_join_elimination",
+             "enable_seqscan", "enable_sort", "enable_tidscan"]
 
 
 def sqlancer_cases(d: Path, n: int) -> list[dict]:
