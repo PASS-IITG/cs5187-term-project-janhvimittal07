@@ -24,8 +24,13 @@ ENG = d["engine"]                       # "tidb" | "mysql"
 CONN = d["conn"]                        # host, port, user, password
 DIALECT = "tidb" if ENG == "tidb" else "mysql"
 BLACKLIST = "-- tidb rule_blacklist: "
-BASE = {"tidb": ["SET SESSION max_execution_time = 20000", "SET SESSION tidb_mem_quota_query = 1073741824", "SET SESSION time_zone = '+00:00'"],
-        "mysql": ["SET SESSION max_execution_time = 20000", "SET SESSION sql_mode = DEFAULT", "SET SESSION time_zone = '+00:00'"]}[ENG]
+# Every configuration starts from these. The session is shared by all configurations and cases, so anything a configuration
+# sets (optimizer_switch, tidb_executor_concurrency) must be reset here: before 2026-12-09 MySQL's loosescan=off leaked into the
+# next case's default run, so both plans were identical and MySQL reach read ~2% instead of ~87% (mysql2/mysql3 feedback wrong).
+BASE = {"tidb": ["SET SESSION max_execution_time = 20000", "SET SESSION tidb_mem_quota_query = 1073741824", "SET SESSION time_zone = '+00:00'",
+                 "SET SESSION tidb_executor_concurrency = DEFAULT"],
+        "mysql": ["SET SESSION max_execution_time = 20000", "SET SESSION sql_mode = DEFAULT", "SET SESSION time_zone = '+00:00'",
+                  "SET SESSION optimizer_switch = 'default'"]}[ENG]
 NONDET = re.compile(r"\b(rand|uuid|uuid_short|now|sysdate|curdate|curtime|current_(timestamp|time|date|user)|utc_\w+|unix_timestamp|"
                     r"connection_id|last_insert_id|row_count|found_rows|database|user|version|sleep|benchmark|get_lock|tidb_\w+|"
                     r"any_value|group_concat|json_arrayagg|json_objectagg|approx_\w+|row_number|ntile|first_value|last_value|"

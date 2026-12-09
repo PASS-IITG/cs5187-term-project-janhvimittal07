@@ -9,7 +9,8 @@
  },
  {
   "issue": "bug #19974 (filed 2026-12-03, pg4)",
-  "ours": true,
+  "ours": false,
+  "duplicate_of": "pgsql-hackers 'Wrong result for whole-row IS NOT NULL with dropped columns' (Matheus Alcantara, 20 Oct 2026; CF 7494, v2 patch Ready for Committer 8 Dec). Not a new bug.",
   "title": "Whole-row IS [NOT] NULL folded to false on a table with a virtual generated column and a dropped column (EXPLAIN: Output: false)",
   "script_regex_all": [
    "(?i)generated\\s+always\\s+as\\s*\\(.*\\)\\s*virtual",
