@@ -6,7 +6,7 @@ SQLancer logs (or a generator) become judge cases; no measurement code of its ow
     SLDF_ENGINE=tidb  ~/fuzzwork/.venv/bin/python src/harness/reach_replay.py --sqlancer ~/sqlancer/logs/tidb --out r.json
     SLDF_ENGINE=mysql ~/fuzzwork/.venv/bin/python src/harness/reach_replay.py --generator G.py --rules loosescan --out r.json
 
---sqlancer DIR  SQLancer logs (`--log-each-select true`): each *.log is one database; one statement per line ending in ';';
+--sqlancer DIR  SQLancer logs (`--log-each-select true`): each database<k>-cur.log is one database (the others are bug reports); one statement per line ending in ';';
                 '--' lines and CREATE/DROP/USE DATABASE skipped; SELECT/WITH lines are queries, the rest is setup, in order.
 --generator F   an LLM-written generator, cases from seeds 0..N-1.
 Rules: the engine's rule cards (TiDB, MySQL; PostgreSQL feature cards that have an enable_* setting), or --rules a,b.
@@ -21,7 +21,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import engines, gen_runner, runner  # noqa: E402
 
 SELECT = re.compile(r"^\s*(\(\s*)*(select|with)\b", re.I)
-DBSTMT = re.compile(r"(drop|create|use)\s+(database|schema)\b", re.I)
+DBSTMT = re.compile(r"(drop|create)\s+(database|schema)\b|use\s", re.I)
+TIMING = re.compile(r";\s*--\s*\d+ms;?\s*$")             # SQLancer appends "; -- 14ms;" to executed statements
 CARDS = {"tidb": "targeted/rule_cards_tidb", "mysql": "targeted/rule_cards_mysql", "postgres": "postgres/feature_cards"}
 
 
@@ -32,14 +33,44 @@ def rule_targets() -> dict[str, dict]:
 
 def sqlancer_cases(d: Path, n: int) -> list[dict]:
     out = []
-    for i, f in enumerate(sorted(d.rglob("*.log"))[:n]):
+    for i, f in enumerate(sorted(d.rglob("*-cur.log"))[:n]):     # database<k>.log files are bug reports
         setup, qs = [], []
         for ln in f.read_text(errors="replace").splitlines():
-            s = ln.strip()
+            s = TIMING.sub("", ln.strip())
             if s and not s.startswith("--") and not DBSTMT.match(s):
                 (qs if SELECT.match(s) else setup).append(s.rstrip(";"))
         out.append({"seed": i, "src": f.name, "setup": setup, "queries": qs})
     return out
+
+
+def keep_succeeding(cases: list[dict]) -> None:
+    """SQLancer logs include statements that failed when SQLancer ran them (expected errors); the judge rejects a case whose
+    setup fails, so replay each setup once and keep only the statements that succeed, in order."""
+    import os
+    eng = engines.current_name()
+    if eng == "postgres":
+        import psycopg
+        con = psycopg.connect(os.environ.get("SLDF_PG_DSN", f"host={os.environ.get('SLDF_PG_HOME', str(runner.WORK / 'pg'))}/run port=5499 dbname=sldf"),
+                              autocommit=True)
+    else:
+        import pymysql
+        port, user, pw = (4000, "root", "") if eng == "tidb" else (int(os.environ.get("SLDF_MY_PORT", 3307)), "fuzz", "fuzz")
+        con = pymysql.connect(host="127.0.0.1", port=port, user=user, password=pw, autocommit=True)
+    cur = con.cursor()
+    for c in cases:
+        if eng == "postgres":
+            cur.execute("DROP SCHEMA IF EXISTS reach_filter CASCADE"); cur.execute("CREATE SCHEMA reach_filter"); cur.execute("SET search_path = reach_filter")
+        else:
+            cur.execute("DROP DATABASE IF EXISTS reach_filter"); cur.execute("CREATE DATABASE reach_filter"); cur.execute("USE reach_filter")
+        ok = []
+        for st in c["setup"]:
+            try:
+                cur.execute(st); ok.append(st)
+            except Exception:                                   # noqa: BLE001
+                pass
+        c["setup"] = ok
+    cur.execute("DROP SCHEMA IF EXISTS reach_filter CASCADE" if eng == "postgres" else "DROP DATABASE IF EXISTS reach_filter")
+    con.close()
 
 
 def generator_cases(path: Path, n: int) -> list[dict]:
@@ -63,7 +94,11 @@ def main() -> None:
     targets = rule_targets()
     if a.rules:
         targets = {k: v for k, v in targets.items() if k in a.rules.split(",")}
-    cases = sqlancer_cases(a.sqlancer, a.cases) if a.sqlancer else generator_cases(a.generator, a.cases)
+    if a.sqlancer:
+        cases = sqlancer_cases(a.sqlancer, a.cases)
+        keep_succeeding(cases)
+    else:
+        cases = generator_cases(a.generator, a.cases)
     rng = random.Random(a.seed)
     for c in cases:
         qs = c["queries"] if len(c["queries"]) <= a.max_queries else rng.sample(c["queries"], a.max_queries)
