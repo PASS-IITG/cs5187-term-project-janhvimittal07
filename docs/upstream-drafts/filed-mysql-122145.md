@@ -1,4 +1,4 @@
-## Draft (not filed): EXISTS in a LEFT JOIN's ON clause returns duplicate rows (semijoin without duplicate removal)
+## Filed as MySQL #122145 (2026-12-10)
 
 Found by: hunt `mysql4` (cluster C1, 7 hits, reported under `semijoin=off`; on replay the *default* side is the wrong one).
 Confirmed by hand on 2026-12-10, MySQL 26.10.0.1 (Linux x86_64 release tarball, `SELECT @@version` = 26.10.0), default

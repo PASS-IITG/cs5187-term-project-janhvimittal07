@@ -61,5 +61,31 @@
    "(?i)no_semijoin\\s*\\(|loosescan",
    "(?i)collate|varchar"
   ]
+ },
+ {
+  "issue": 122145,
+  "ours": true,
+  "kind": "wrong_result",
+  "tracker": "bugs.mysql.com",
+  "status": "filed 2026-12-10 (mysql4, cluster C1)",
+  "title": "EXISTS in a LEFT JOIN ON condition returns duplicate rows (semijoin executed without duplicate removal)",
+  "switch_regex": "semijoin",
+  "script_regex_all": [
+   "(?i)\\bLEFT\\s+(OUTER\\s+)?JOIN\\b",
+   "(?i)\\bON\\b[^;]*\\b(EXISTS|IN)\\s*\\(\\s*SELECT"
+  ]
+ },
+ {
+  "issue": 121026,
+  "ours": false,
+  "kind": "wrong_result",
+  "tracker": "bugs.mysql.com",
+  "status": "Verified (not ours); our IN + NOT EXISTS trigger added as a comment 2026-12-10 (mysql4)",
+  "title": "Semijoin duplicate-weedout missing from plan: EXISTS + NOT EXISTS returns duplicate rows",
+  "switch_regex": "firstmatch|semijoin|duplicateweedout|materialization|loosescan",
+  "script_regex_all": [
+   "(?i)NOT\\s+EXISTS",
+   "(?i)\\b(IN|EXISTS)\\s*\\(\\s*SELECT"
+  ]
  }
 ]
