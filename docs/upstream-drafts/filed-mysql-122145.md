@@ -1,7 +1,7 @@
 ## Filed as MySQL #122145 (2026-12-10)
 
 Found by: hunt `mysql4` (cluster C1, 7 hits, reported under `semijoin=off`; on replay the *default* side is the wrong one).
-Confirmed by hand on 2026-12-10, MySQL 26.10.0.1 (Linux x86_64 release tarball, `SELECT @@version` = 26.10.0), default
+Confirmed by hand on 2026-12-10, MySQL 26.10.0.1 (Linux x86_64 release tarball, `SELECT @@version` = 26.10.0), NON-default (see correction below)
 `optimizer_switch`. Duplicate search on bugs.mysql.com (2026-12-10; the tracker's search ignores most words, so this is weak):
 no report with an EXISTS/IN inside an outer join's ON clause. Related mechanism (semijoin run as a plain join, no dedup):
 #121026 (Verified; EXISTS + NOT EXISTS in WHERE), #121965 (Open; IN/EXISTS over derived tables).
@@ -46,3 +46,6 @@ correct (1 row), presumably because another plan is chosen.
 ### Before filing
 * Check on mysql-server trunk (we have not built it).
 * Decide: new report, or a comment on #121026 (same missing-dedup mechanism, different shape).
+
+## Correction posted 2026-12-10
+On a clean server the bug needs `block_nested_loop=off,materialization=off,firstmatch=off`; see mysql-122145-correction.md.
