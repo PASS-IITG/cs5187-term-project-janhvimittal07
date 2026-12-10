@@ -50,7 +50,14 @@ EOF
   stop) if [ -f "$RUN/mysqld-$BUILD.pid" ]; then pid=$(cat "$RUN/mysqld-$BUILD.pid"); kill "$pid" 2>/dev/null || true
           for _ in $(seq 1 60); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done; fi ;;
   fresh)  # CI rule: a brand-new data dir (no SET GLOBAL left over from earlier runs or other tools), then init + start
-    bash "$0" stop; rm -rf "$DATA" "$RUN/mysqld-$BUILD.sock" "$RUN/mysqld-$BUILD.pid"; bash "$0" init ;;
+    bash "$0" stop; rm -rf "$DATA" "$RUN/mysqld-$BUILD.sock" "$RUN/mysqld-$BUILD.pid" "$RUN/globals-fresh-$BUILD.json"; bash "$0" init
+    # snapshot of the stock global values: the judge (myproto.py) refuses to run if any later differs
+    "${PY:-$HOME/fuzzwork/.venv/bin/python}" - "$RUN/mysqld-$BUILD.sock" "$RUN/globals-fresh-$BUILD.json" <<'EOF'
+import sys, json, pymysql
+c = pymysql.connect(unix_socket=sys.argv[1], user="root").cursor(); c.execute("SHOW GLOBAL VARIABLES")
+json.dump(dict(c.fetchall()), open(sys.argv[2], "w"))
+EOF
+    ;;
   status) [ -f "$RUN/mysqld-$BUILD.pid" ] && kill -0 "$(cat "$RUN/mysqld-$BUILD.pid")" && echo "running ($BUILD, port $PORT, pid $(cat "$RUN/mysqld-$BUILD.pid"))" ;;
   log) grep -n -E "Assertion|assert|signal|crash" "$MY_HOME/server-$BUILD.log" | tail -20 ;;
   *) sed -n 2,11p "$0"; exit 2 ;;

@@ -81,15 +81,19 @@ def connect(db=None, wait=60.0):
 conn = [connect()]
 DB = [None]
 # Session 'default' means the server's GLOBAL value, so a polluted global silently changes the "default" configuration.
-# 2026-12-10: SQLancer's SET GLOBALs (optimizer_switch, search depth, buffers, ...) on the shared 3307 server made MySQL #122145
-# look like a default-settings bug. Refuse to judge on a server whose globals were changed at runtime.
+# 2026-12-10: SQLancer's SET GLOBALs on the shared 3307 server made MySQL #122145 look like a default-settings bug.
+# mysql_server.sh fresh saves the stock globals; refuse to judge if any global now differs. (performance_schema
+# .variables_info cannot be used: it marks a variable DYNAMIC after a mere SET SESSION.)
 if ENG == "mysql":
-    _c = conn[0].cursor()
-    _c.execute("SELECT VARIABLE_NAME FROM performance_schema.variables_info WHERE VARIABLE_SOURCE = 'DYNAMIC' "
-               "AND VARIABLE_NAME NOT IN ('foreign_key_checks')")
-    _dirty = [r[0] for r in _c.fetchall()]
-    if _dirty:
-        sys.exit("MySQL server globals changed at runtime (restart it: mysql_server.sh stop && start): " + ", ".join(_dirty[:20]))
+    _snap = os.path.join(os.environ.get("SLDF_MY_HOME", os.path.expanduser("~/fuzzwork/engines/mysql-26.10")), "run",
+                         f"globals-fresh-{os.environ.get('SLDF_MY_BUILD', 'release')}.json")
+    if os.path.exists(_snap):
+        _stock = json.load(open(_snap))
+        _c = conn[0].cursor(); _c.execute("SHOW GLOBAL VARIABLES")
+        _volatile = {"gtid_executed", "gtid_purged", "innodb_buffer_pool_size", "timestamp", "pseudo_thread_id"}
+        _dirty = [k for k, v in _c.fetchall() if k in _stock and _stock[k] != v and k not in _volatile]
+        if _dirty:
+            sys.exit("MySQL server globals differ from the fresh-start snapshot (run mysql_server.sh fresh): " + ", ".join(_dirty[:20]))
 
 def is_drop(e):
     code = e.args[0] if getattr(e, "args", None) and isinstance(e.args[0], int) else None
