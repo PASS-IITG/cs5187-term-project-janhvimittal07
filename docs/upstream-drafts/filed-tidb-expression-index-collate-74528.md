@@ -1,4 +1,4 @@
-## Draft (not filed): expression index substituted for a comparison with a different COLLATE gives wrong results
+## Filed as pingcap/tidb#74528 (2026-12-10): expression index substituted for a comparison with a different COLLATE gives wrong results
 
 Found by: hunt `rq_nocards` (rule `generate_column_substitute`), clusters C1-C4 (57 hits: `=`, `upper()/lower() =`, `LIKE`,
 `<`/`>=`/`<>`). Confirmed by hand on 2026-12-10, TiDB nightly `5d20b5fc` (pinned). MySQL 26.10.0.1 gives the correct result.

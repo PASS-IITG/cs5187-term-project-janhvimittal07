@@ -213,5 +213,42 @@
    "(?i)\\bYEAR\\b",
    "(?i)\\bIN\\s*\\(\\s*SELECT\\b|\\bIN\\s*\\(\\s*-?\\d"
   ]
+ },
+ {
+  "issue": 74528,
+  "ours": true,
+  "kind": "wrong_result",
+  "status": "filed 2026-12-10",
+  "title": "Expression index substituted for a comparison with a different COLLATE",
+  "switch_regex": "generate_column_substitute",
+  "script_regex_all": [
+   "(?i)INDEX\\s+\\w+\\s*(ON\\s+\\w+\\s*)?\\(\\(",
+   "(?i)\\bCOLLATE\\b"
+  ]
+ },
+ {
+  "issue": 74529,
+  "ours": true,
+  "kind": "wrong_result",
+  "status": "filed 2026-12-10",
+  "title": "Outer join elimination removes LEFT JOIN below a window function (DISTINCT/GROUP BY above)",
+  "switch_regex": "outer_join_eliminate",
+  "script_regex_all": [
+   "(?i)\\bOVER\\s*\\(",
+   "(?i)\\bLEFT\\s+JOIN\\b",
+   "(?i)\\bDISTINCT\\b|\\bGROUP\\s+BY\\b"
+  ]
+ },
+ {
+  "issue": 74530,
+  "ours": true,
+  "kind": "wrong_result",
+  "status": "filed 2026-12-10",
+  "title": "Decorrelated scalar aggregate subquery groups by inner column collation, not the comparison's",
+  "switch_regex": "decorrelate",
+  "script_regex_all": [
+   "(?i)\\(\\s*SELECT\\s+(COUNT|SUM|BIT_OR|BIT_AND|MAX|MIN)\\(",
+   "(?i)(COLLATE\\s+utf8mb4_(bin|general_ci))|VARBINARY"
+  ]
  }
 ]

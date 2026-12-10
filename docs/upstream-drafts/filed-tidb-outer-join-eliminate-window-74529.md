@@ -1,4 +1,4 @@
-## Draft (not filed): outer join elimination removes a LEFT JOIN below a window function, changing COUNT(*) OVER
+## Filed as pingcap/tidb#74529 (2026-12-10): outer join elimination removes a LEFT JOIN below a window function, changing COUNT(*) OVER
 
 Found by: hunts `rq_nocards` C5 (46 hits) and `rq_nofeedback` C3 (14 hits), rule `outer_join_eliminate`. Confirmed by hand
 2026-12-10 on TiDB nightly `5d20b5fc` (pinned). MySQL 26.10.0.1 (fresh server, default settings) gives the correct result.

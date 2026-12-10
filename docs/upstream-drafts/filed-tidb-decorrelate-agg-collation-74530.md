@@ -1,4 +1,4 @@
-## Draft (not filed): decorrelated scalar COUNT subquery groups by the inner column's collation, not the comparison's
+## Filed as pingcap/tidb#74530 (2026-12-10): decorrelated scalar COUNT subquery groups by the inner column's collation, not the comparison's
 
 Found by: hunt `rq_direct` C1 (11 hits) and C3 (2 hits), plus `rq_nofeedback` C2, rule `decorrelate`. Confirmed by hand
 2026-12-10 on TiDB nightly `5d20b5fc` (pinned). MySQL 26.10.0.1 (fresh server, default settings) gives the correct result.
