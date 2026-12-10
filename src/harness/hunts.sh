@@ -5,7 +5,7 @@
 #   src/harness/hunts.sh stop  [tidb|mysql|pg ...]
 #   src/harness/hunts.sh status
 # Jobs: $FUZZ_WORK/queues/ENGINE.jobs (one hunt_loop.py argument line per hunt). Log: $FUZZ_WORK/queues/ENGINE.log.
-# Accounts: ACCOUNTS (default ~/.claude-hunt:default, i.e. the lab login, then the personal one). Memory: HUNT_MEM (default 4G).
+# Accounts: ACCOUNTS (default ~/.claude-hunt, the lab login only; add :default to fall back to the personal one). Memory: HUNT_MEM (default 4G).
 set -uo pipefail
 FW="${FUZZ_WORK:-$HOME/fuzzwork}"; HERE="$(cd "$(dirname "$0")" && pwd)"
 cmd="${1:-status}"; shift || true; engines="${*:-tidb mysql pg}"
@@ -22,7 +22,7 @@ for e in $engines; do
       [ -f "$FW/queues/$e.jobs" ] || { echo "$e: no $FW/queues/$e.jobs"; continue; }
       set -- $(envs "$e")
       systemd-run --user --quiet --collect --unit="$u" -p MemoryMax="${HUNT_MEM:-4G}" \
-        $(printf -- '--setenv=%s ' "$@" "FUZZ_WORK=$FW" "ACCOUNTS=${ACCOUNTS:-$HOME/.claude-hunt:default}" "HOME=$HOME" "PATH=$PATH") \
+        $(printf -- '--setenv=%s ' "$@" "FUZZ_WORK=$FW" "ACCOUNTS=${ACCOUNTS:-$HOME/.claude-hunt}" "HOME=$HOME" "PATH=$PATH") \
         bash -c "exec '$HERE/queue_hunts.sh' '$FW/queues/$e.jobs' >> '$FW/queues/$e.log' 2>&1" && echo "$e: started" ;;
     stop) systemctl --user stop "$u" 2>/dev/null; echo "$e: stopped" ;;
     status) printf '%-6s %-9s %s\n' "$e" "$(systemctl --user is-active "$u")" "$(tail -n 1 "$FW/queues/$e.log" 2>/dev/null | cut -c1-110)" ;;
