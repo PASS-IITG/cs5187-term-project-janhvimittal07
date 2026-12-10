@@ -12,6 +12,7 @@
 set -euo pipefail
 MY_HOME=${SLDF_MY_HOME:-$HOME/fuzzwork/engines/mysql-26.10}
 REL_BIN=$MY_HOME/mysql-26.10.0.1-linux-glibc2.28-x86_64-minimal/bin
+[ -d "$REL_BIN" ] || [ ! -d "$MY_HOME/mysql-26.10.0.1-macos15-arm64/bin" ] || REL_BIN=$MY_HOME/mysql-26.10.0.1-macos15-arm64/bin
 MY_DEBUG_BIN=${MY_DEBUG_BIN:-$HOME/fuzzwork/engines/mysql-build/build/runtime_output_directory}
 BUILD=${SLDF_MY_BUILD:-release}
 BIN=$([ "$BUILD" = debug ] && echo "$MY_DEBUG_BIN" || echo "$REL_BIN")
@@ -40,7 +41,7 @@ EOF
     # memory cap (cgroup via systemd --user, no root), as pg_server.sh does
     SCOPE=(); command -v systemd-run >/dev/null && systemd-run --user --scope --quiet true 2>/dev/null && \
       SCOPE=(systemd-run --user --scope --quiet --collect --expand-environment=no -p MemoryMax="${SLDF_MY_MEM:-2G}" -p MemorySwapMax=1G)
-    "${SCOPE[@]}" "$BIN/mysqld" --no-defaults --datadir="$DATA" --basedir="$(dirname "$BIN")" --port="$PORT" \
+    "${SCOPE[@]+"${SCOPE[@]}"}" "$BIN/mysqld" --no-defaults --datadir="$DATA" --basedir="$(dirname "$BIN")" --port="$PORT" \
         --bind-address=127.0.0.1 --socket="$RUN/mysqld-$BUILD.sock" --mysqlx=OFF --pid-file="$RUN/mysqld-$BUILD.pid" \
         --log-error="$MY_HOME/server-$BUILD.log" --innodb-buffer-pool-size=256M --max-connections=50 \
         --innodb-flush-log-at-trx-commit=0 --sync-binlog=0 --skip-log-bin > /dev/null 2>&1 &
