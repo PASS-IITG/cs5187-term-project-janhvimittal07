@@ -5,12 +5,18 @@
 # A hunt that stops on a usage limit ("hit your ... limit" near the end of its RUN_LOG) is resumed (same --run: the ledger
 # keeps progress) after SLEEP_ON_LIMIT seconds; any other stop moves on to the next line.
 # WAIT_PID: wait for this process to exit first (for example a job that uses the same database server).
+# ACCOUNTS: colon-separated Claude config dirs to rotate through on a usage limit ("default" = ~/.claude, the personal login),
+#   e.g. ACCOUNTS=$HOME/.claude-hunt:default. Only when every account has hit its limit in a row does the queue sleep.
 set -uo pipefail
 : "${FUZZ_WORK:?set FUZZ_WORK}" "${SLDF_ENGINE:?set SLDF_ENGINE}"
 JOBS="$1"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 PY="${PY:-$FUZZ_WORK/.venv/bin/python}"
 SLEEP_ON_LIMIT="${SLEEP_ON_LIMIT:-1800}"
+IFS=: read -r -a ACCTS <<<"${ACCOUNTS:-${CLAUDE_CONFIG_DIR:-default}}"
+ai=0; limited=0
+use_account() { if [ "${ACCTS[$ai]}" = default ]; then unset CLAUDE_CONFIG_DIR; else export CLAUDE_CONFIG_DIR="${ACCTS[$ai]}"; fi; }
+use_account
 if [ -n "${WAIT_PID:-}" ]; then
   echo "$(date +%F\ %T) waiting for pid $WAIT_PID"
   while kill -0 "$WAIT_PID" 2>/dev/null; do sleep 60; done
@@ -19,15 +25,20 @@ while IFS= read -r line; do
   [[ -z "$line" || "$line" == \#* ]] && continue
   run=$(sed -E 's/.*--run[ =]([^ ]+).*/\1/' <<<"$line")
   for attempt in $(seq 1 20); do
-    echo "$(date +%F\ %T) start $run (attempt $attempt): $line"
+    echo "$(date +%F\ %T) start $run (attempt $attempt, account ${ACCTS[$ai]}): $line"
     # shellcheck disable=SC2086
     (cd "$HERE/.." && systemd-run --user --scope --quiet --collect -p MemoryMax="${HUNT_MEM:-6G}" "$PY" harness/hunt_loop.py $line)
     log=$(ls -t "$FUZZ_WORK"/results/*/hunt/"$run"/RUN_LOG.md "$FUZZ_WORK"/results/hunt/"$run"/RUN_LOG.md 2>/dev/null | head -1)
     if tail -n 8 "$log" 2>/dev/null | grep -qiE "hit your .*limit|usage limit|rate limit"; then
-      echo "$(date +%F\ %T) $run stopped on a usage limit; sleeping $SLEEP_ON_LIMIT s"
-      sleep "$SLEEP_ON_LIMIT"
+      limited=$((limited + 1)); ai=$(( (ai + 1) % ${#ACCTS[@]} )); use_account
+      if [ "$limited" -ge "${#ACCTS[@]}" ]; then
+        echo "$(date +%F\ %T) $run: every account is at its limit; sleeping $SLEEP_ON_LIMIT s"; sleep "$SLEEP_ON_LIMIT"; limited=0
+      else
+        echo "$(date +%F\ %T) $run stopped on a usage limit; switching to account ${ACCTS[$ai]}"
+      fi
       continue
     fi
+    limited=0
     echo "$(date +%F\ %T) $run finished"
     break
   done
