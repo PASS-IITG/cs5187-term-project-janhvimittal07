@@ -27,7 +27,8 @@ Both queries: `(15, 1), (16, 1), (17, 0)`. Under `utf8mb4_unicode_ci`, 'ß' = 's
 `ti`: `(15, 0), (16, 0), (17, 0)`. `tn`: `(15, 1), (16, 1), (17, 0)`.
 The comparison with an explicit `COLLATE utf8mb4_unicode_ci` is replaced by the hidden column of index `ix1`, which was
 computed with the column's own `utf8mb4_bin`. Same in WHERE (`... = 0` returns all three rows instead of row 17), and with
-`upper(s)`/`lower(s)`, `LIKE` and `<`, `>=`, `<>` expression indexes. Turning off `generate_column_substitute`
+`LIKE` and `<` expression indexes (checked by hand: `(s LIKE 'a%')` vs `s LIKE 'a%' COLLATE utf8mb4_general_ci` on 'A1';
+`(s < 'b')` vs `s < 'b' COLLATE utf8mb4_general_ci` on 'B'). Turning off `generate_column_substitute`
 (`mysql.opt_rule_blacklist`) gives the correct result.
 
 ### 4. What is your TiDB version?
