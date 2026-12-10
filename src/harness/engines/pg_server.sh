@@ -41,7 +41,7 @@ case "${1:-}" in
     # RAM and kills the whole VM. The cap includes page cache; the server's children inherit the scope. SLDF_PG_MEM to change.
     SCOPE=(); command -v systemd-run >/dev/null && systemd-run --user --scope --quiet true 2>/dev/null && \
       SCOPE=(systemd-run --user --scope --quiet --collect --expand-environment=no -p MemoryMax="${SLDF_PG_MEM:-1536M}" -p MemorySwapMax=1G)
-    "${SCOPE[@]+"${SCOPE[@]}"}" pg_ctl -D "$DATA" -l "$PG_HOME/server.log" -w start -o "-k $RUN -p $PORT -c listen_addresses='' -c fsync=off \
+    "${SCOPE[@]+"${SCOPE[@]}"}" pg_ctl -D "$DATA" -l "$PG_HOME/server.log" -w start -o "-k $RUN -p $PORT -c listen_addresses='${SLDF_PG_LISTEN:-}' -c fsync=off \
       -c synchronous_commit=off -c full_page_writes=off -c max_connections=20 -c shared_buffers=128MB \
       -c restart_after_crash=on -c autovacuum=off -c log_min_messages=warning -c max_parallel_workers=2 -c temp_file_limit=2GB" ;;
   stop) pg_ctl -D "$DATA" -m fast stop ;;

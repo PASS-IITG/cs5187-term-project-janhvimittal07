@@ -103,3 +103,14 @@ Replaying the 4 TiDB `WHERE` mismatch patterns (`CREATE TABLE t0(c0 NUMERIC UNSI
 ## 6. Can `3 runs × 12 h` per Engine and Oracle Fit?
 * **Confirmed 12 h RQ2 oracle configuration (per Prabhnoor, 10 Dec):** `DQP` on TiDB, `DQP` on MySQL, and `NOREC` on PostgreSQL (1 oracle per engine; optional extras if time remains: `TLP_WHERE` on MySQL and `QUERY_PARTITIONING` on PostgreSQL).
 * **On this Mac (16 GB RAM, 10 cores):** Technically, running 1 engine + SQLancer uses ~3–4 GB RAM (2 GB server cap + ~1.5 GB JVM), so **1–3 single-threaded `(engine, oracle)` jobs** fit comfortably in 16 GB RAM and 10 cores (~10–12 GB peak). However, **3 reps × 12 h × 3 engines × 1 oracle = 108 engine-hours** (4.5 days sequentially, or ~36 hours if all 3 run in parallel), and **per `TODAY_2026-12-09.md`, the final 12-hour runs must NOT run on this Mac**—they will run on Prabhnoor's Linux PC (~16–19 Dec, each tool running alone) so hardware matches.
+
+## Clean-environment rule (added 2026-12-10, Prabhnoor)
+
+SQLancer issues `SET GLOBAL` (optimizer_switch, buffers, autocommit, ...). On 2026-12-10 that left the shared MySQL hunt
+server polluted, and a switch-dependent bug (#122145) was reported as a default-settings bug. So `sqlancer_bench.py run` now:
+- refuses to start while a hunt queue (`hunt-queue-ENGINE`) uses the same server;
+- starts every repetition on a fresh server with a brand-new data dir (`mysql_server.sh fresh`, `pg_server.sh fresh`,
+  `tidb_nightly.py restart`), and resets it again after the repetition;
+- for PG, listens on 127.0.0.1 (JDBC needs TCP) and creates the `test` database;
+- runs Java with `-XX:MaxRAMPercentage=75` (the default heap, 25% of the 2G cap, hit OutOfMemoryError within 30 s on PG).
+The jar on the Linux PC is a513c87 + `patches/sqlancer_pg19.patch` (rebuilt 2026-12-10; 60 s PG NoREC smoke: 12.6K queries, no false reports).

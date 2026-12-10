@@ -158,6 +158,7 @@ def build_sqlancer_cmd(
 
     cmd = [
         "java",
+        "-XX:MaxRAMPercentage=75",   # default heap is 25% of the cgroup cap (512 MB of 2G): OOM within 30 s on PG
         "-jar",
         str(jar),
         "--log-each-select",
@@ -207,6 +208,30 @@ def wrap_systemd_memory(cmd: list[str], memory_max: str) -> list[str]:
         "-p",
         "MemorySwapMax=1G",
     ] + cmd
+
+
+def fresh_server(engine: str) -> str:
+    """CI rule: every repetition starts on a freshly started server with a brand-new data dir. SQLancer issues SET GLOBAL
+    (optimizer_switch, buffers, autocommit, ...); on 2026-12-10 that left the shared MySQL server polluted and made a
+    switch-dependent hunt bug look like a default-settings bug. Also refuses to run while a hunt queue uses the same server."""
+    unit = f"hunt-queue-{'pg' if engine == 'postgres' else engine}"
+    if subprocess.run(["systemctl", "--user", "is-active", "-q", unit]).returncode == 0:
+        raise SystemExit(f"{unit} is running on the same server; stop it first (src/harness/hunts.sh stop) - tools never share a server")
+    if engine == "tidb":
+        cmd = [sys.executable, str(HERE / "engines" / "tidb_nightly.py"), "restart"]
+    elif engine == "mysql":
+        cmd = ["bash", str(HERE / "engines" / "mysql_server.sh"), "fresh"]
+    else:
+        cmd = ["bash", str(HERE / "engines" / "pg_server.sh"), "fresh"]
+    env = {**os.environ, "SLDF_PG_LISTEN": "127.0.0.1"} if engine == "postgres" else None   # JDBC needs TCP
+    r = subprocess.run(cmd, cwd=str(HERE.parent), capture_output=True, text=True, timeout=600, env=env)
+    if r.returncode != 0:
+        raise SystemExit(f"fresh {engine} server failed: {r.stderr[-500:]}")
+    if engine == "postgres":                     # SQLancer's PG provider connects to database "test" first
+        pg_home = Path(os.environ.get("SLDF_PG_HOME", str(fuzz_work_dir() / "pg")))
+        subprocess.run([str(pg_home / "inst" / "bin" / "createdb"), "-h", str(pg_home / "run"), "-p",
+                        str(os.environ.get("SLDF_PG_PORT", "5499")), "test"], capture_output=True)
+    return " ".join(cmd)
 
 
 def run_single_rep(
@@ -266,6 +291,7 @@ def run_single_rep(
         (rep_dir / "meta.json").write_text(json.dumps(meta, indent=2) + "\n")
         return meta
 
+    meta["fresh_server"] = fresh_server(engine)
     stdout_path = rep_dir / "sqlancer.stdout.log"
     stderr_path = rep_dir / "sqlancer.stderr.log"
     with open(stdout_path, "w") as out_fh, open(stderr_path, "w") as err_fh:
@@ -281,6 +307,7 @@ def run_single_rep(
     meta["elapsed_seconds"] = round(ended_epoch - started_epoch, 3)
     meta["returncode"] = proc.returncode
     (rep_dir / "meta.json").write_text(json.dumps(meta, indent=2) + "\n")
+    fresh_server(engine)            # leave no SET GLOBAL behind for whatever runs next
     return meta
 
 
