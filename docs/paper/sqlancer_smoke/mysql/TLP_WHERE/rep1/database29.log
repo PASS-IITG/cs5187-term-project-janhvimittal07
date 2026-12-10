@@ -1,0 +1,80 @@
+--java.lang.AssertionError: ALTER TABLE t4 STATS_AUTO_RECALC 0, STATS_PERSISTENT DEFAULT, COMPRESSION 'LZ4', CHECKSUM 0, DELAY_KEY_WRITE 0, INSERT_METHOD FIRST, RENAME t0, ROW_FORMAT DYNAMIC;
+--	at sqlancer.common.query.SQLQueryAdapter.checkException(SQLQueryAdapter.java:171)
+--	at sqlancer.common.query.SQLQueryAdapter.internalExecute(SQLQueryAdapter.java:148)
+--	at sqlancer.common.query.SQLQueryAdapter.execute(SQLQueryAdapter.java:123)
+--	at sqlancer.common.query.SQLQueryAdapter.execute(SQLQueryAdapter.java:103)
+--	at sqlancer.Main$QueryManager.execute(Main.java:381)
+--	at sqlancer.GlobalState.executeStatement(GlobalState.java:108)
+--	at sqlancer.StatementExecutor.executeStatements(StatementExecutor.java:70)
+--	at sqlancer.mysql.MySQLProvider.generateDatabase(MySQLProvider.java:154)
+--	at sqlancer.mysql.MySQLProvider.generateDatabase(MySQLProvider.java:1)
+--	at sqlancer.ProviderAdapter.generateAndTestDatabase(ProviderAdapter.java:52)
+--	at sqlancer.Main$DBMSExecutor.run(Main.java:483)
+--	at sqlancer.Main$2.run(Main.java:747)
+--	at sqlancer.Main$2.runThread(Main.java:729)
+--	at sqlancer.Main$2.run(Main.java:720)
+--	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1136)
+--	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:635)
+--	at java.base/java.lang.Thread.run(Thread.java:840)
+--Caused by: java.sql.SQLException: Compression failed with the following error : Punch hole not supported by the filesystem or the tablespace page size is not large enough.
+--	at com.mysql.cj.jdbc.exceptions.SQLError.createSQLException(SQLError.java:121)
+--	at com.mysql.cj.jdbc.exceptions.SQLExceptionsMapping.translateException(SQLExceptionsMapping.java:114)
+--	at com.mysql.cj.jdbc.StatementImpl.executeInternal(StatementImpl.java:839)
+--	at com.mysql.cj.jdbc.StatementImpl.execute(StatementImpl.java:687)
+--	at sqlancer.common.query.SQLQueryAdapter.internalExecute(SQLQueryAdapter.java:141)
+--	... 15 more
+---- Time: 2026/12/10 13:41:22
+-- Database: database29
+-- Database version: 26.10.0
+-- seed value: 1796890246539
+DROP DATABASE IF EXISTS database29;
+CREATE DATABASE database29;
+USE database29;
+CREATE TABLE IF NOT EXISTS t0(c0 DOUBLE  UNIQUE) ;
+ANALYZE  TABLE t0 UPDATE HISTOGRAM ON c0;
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database29';
+REPLACE INTO t0(c0) VALUES(NULL), ("721254147"), (0.8889887944609652);
+INSERT LOW_PRIORITY INTO t0(c0) VALUES(0.6519395059222916);
+REPLACE DELAYED INTO t0(c0) VALUES(754456861), (NULL), (0.06844061947326474);
+DELETE QUICK IGNORE FROM t0;
+CHECKSUM TABLE t0 EXTENDED;
+INSERT HIGH_PRIORITY INTO t0(c0) VALUES(NULL);
+DELETE QUICK FROM t0 WHERE t0.c0;
+REPLACE DELAYED INTO t0(c0) VALUES(NULL);
+INSERT HIGH_PRIORITY IGNORE INTO t0(c0) VALUES(0.5930767197802754);
+CHECK TABLE t0 FOR UPGRADE;
+INSERT INTO t0(c0) VALUES(2119978952);
+REPLACE INTO t0(c0) VALUES(0.3773897406143085);
+DELETE FROM t0;
+INSERT HIGH_PRIORITY IGNORE INTO t0(c0) VALUES(-1.45665578E9);
+REPLACE INTO t0(c0) VALUES(NULL);
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database29';
+ALTER TABLE t0 COMPRESSION 'NONE', RENAME AS t4, PACK_KEYS 1;
+REPLACE INTO t4(c0) VALUES(0.35349304330327025), ("a^"), ('yYf*6k_p');
+INSERT HIGH_PRIORITY IGNORE INTO t4(c0) VALUES(NULL);
+REPLACE DELAYED INTO t4(c0) VALUES(0.8532260241119852);
+REPLACE DELAYED INTO t4(c0) VALUES(NULL);
+CREATE INDEX i0 USING HASH ON t4(c0 ASC) ALGORITHM= DEFAULT;
+CREATE INDEX i0 ON t4(c0 DESC) VISIBLE ALGORITHM= INPLACE;
+REPLACE INTO t4(c0) VALUES("");
+INSERT LOW_PRIORITY IGNORE INTO t4(c0) VALUES(NULL);
+REPLACE DELAYED INTO t4(c0) VALUES(645783195);
+ALTER TABLE t4 ;
+INSERT IGNORE INTO t4(c0) VALUES(NULL);
+INSERT IGNORE INTO t4(c0) VALUES(NULL);
+CREATE UNIQUE INDEX i1 ON t4((83758540)) INVISIBLE ALGORITHM= COPY;
+CREATE INDEX i1 USING HASH ON t4(c0) VISIBLE;
+INSERT INTO t4(c0) VALUES(1090791717);
+INSERT IGNORE INTO t4(c0) VALUES(2.6837407E7);
+INSERT LOW_PRIORITY IGNORE INTO t4(c0) VALUES(NULL);
+INSERT IGNORE INTO t4(c0) VALUES(1180358312);
+REPLACE DELAYED INTO t4(c0) VALUES(NULL);
+REPLACE LOW_PRIORITY INTO t4(c0) VALUES(0.4883302740573474), ("k2{"), (NULL);
+REPLACE INTO t4(c0) VALUES(NULL);
+INSERT INTO t4(c0) VALUES("");
+REPLACE LOW_PRIORITY INTO t4(c0) VALUES(0.16013504045293037);
+REPLACE INTO t4(c0) VALUES(-1881826666);
+ALTER TABLE t4 ALGORITHM DEFAULT, PACK_KEYS DEFAULT;
+UPDATE t4 SET c0=t4.c0;
+UPDATE t4 SET c0=1.7976931348623157E308;
+UPDATE t4 SET c0=(((NULL) IS FALSE) IS FALSE) && ((CASE (164124297) != (t4.c0) WHEN 0.7632855418863143 THEN (- (t4.c0)) ELSE 725635493 END));

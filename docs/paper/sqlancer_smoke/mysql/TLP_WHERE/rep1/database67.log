@@ -1,0 +1,50 @@
+--java.lang.AssertionError: ALTER TABLE t0 STATS_AUTO_RECALC 0, RENAME t2, DELAY_KEY_WRITE 1, ALGORITHM DEFAULT, STATS_PERSISTENT 0, COMPRESSION 'ZLIB', ENABLE KEYS;
+--	at sqlancer.common.query.SQLQueryAdapter.checkException(SQLQueryAdapter.java:171)
+--	at sqlancer.common.query.SQLQueryAdapter.internalExecute(SQLQueryAdapter.java:148)
+--	at sqlancer.common.query.SQLQueryAdapter.execute(SQLQueryAdapter.java:123)
+--	at sqlancer.common.query.SQLQueryAdapter.execute(SQLQueryAdapter.java:103)
+--	at sqlancer.Main$QueryManager.execute(Main.java:381)
+--	at sqlancer.GlobalState.executeStatement(GlobalState.java:108)
+--	at sqlancer.StatementExecutor.executeStatements(StatementExecutor.java:70)
+--	at sqlancer.mysql.MySQLProvider.generateDatabase(MySQLProvider.java:154)
+--	at sqlancer.mysql.MySQLProvider.generateDatabase(MySQLProvider.java:1)
+--	at sqlancer.ProviderAdapter.generateAndTestDatabase(ProviderAdapter.java:52)
+--	at sqlancer.Main$DBMSExecutor.run(Main.java:483)
+--	at sqlancer.Main$2.run(Main.java:747)
+--	at sqlancer.Main$2.runThread(Main.java:729)
+--	at sqlancer.Main$2.run(Main.java:720)
+--	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1136)
+--	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:635)
+--	at java.base/java.lang.Thread.run(Thread.java:840)
+--Caused by: java.sql.SQLException: Compression failed with the following error : Punch hole not supported by the filesystem or the tablespace page size is not large enough.
+--	at com.mysql.cj.jdbc.exceptions.SQLError.createSQLException(SQLError.java:121)
+--	at com.mysql.cj.jdbc.exceptions.SQLExceptionsMapping.translateException(SQLExceptionsMapping.java:114)
+--	at com.mysql.cj.jdbc.StatementImpl.executeInternal(StatementImpl.java:839)
+--	at com.mysql.cj.jdbc.StatementImpl.execute(StatementImpl.java:687)
+--	at sqlancer.common.query.SQLQueryAdapter.internalExecute(SQLQueryAdapter.java:141)
+--	... 15 more
+---- Time: 2026/12/10 13:41:49
+-- Database: database67
+-- Database version: 26.10.0
+-- seed value: 1796890246577
+DROP DATABASE IF EXISTS database67;
+CREATE DATABASE database67;
+USE database67;
+CREATE TABLE IF NOT EXISTS t0(c0 VARCHAR(500)  COMMENT 'asdf'  STORAGE DISK NULL COLUMN_FORMAT DYNAMIC) ;
+REPLACE LOW_PRIORITY INTO t0(c0) VALUES(-900630501);
+INSERT DELAYED INTO t0(c0) VALUES(0.905480272132859), (NULL), (0.13476891894994425);
+REPLACE INTO t0(c0) VALUES("");
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database67';
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database67';
+REPLACE LOW_PRIORITY INTO t0(c0) VALUES("<,");
+INSERT DELAYED INTO t0(c0) VALUES(-240427807);
+REPLACE INTO t0(c0) VALUES(0.05452909944728079);
+ALTER TABLE t0 CHECKSUM 1, DELAY_KEY_WRITE 0, RENAME t2, STATS_PERSISTENT 1, STATS_AUTO_RECALC 0, FORCE, ALGORITHM INSTANT, DISABLE KEYS, COMPRESSION 'NONE', INSERT_METHOD LAST, ROW_FORMAT DEFAULT;
+ALTER TABLE t0 ;
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database67';
+INSERT IGNORE INTO t0(c0) VALUES(2.135082313E9);
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database67';
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database67';
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database67';
+SET SESSION max_sort_length = 5634841;
+ALTER TABLE t0 COMPRESSION 'NONE', RENAME t0, ENABLE KEYS, DELAY_KEY_WRITE 0, CHECKSUM 1, INSERT_METHOD FIRST, PACK_KEYS 0, STATS_AUTO_RECALC 0, FORCE, STATS_PERSISTENT 1, ALGORITHM INPLACE, ROW_FORMAT DYNAMIC;

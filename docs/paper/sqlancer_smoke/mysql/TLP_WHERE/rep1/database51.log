@@ -1,0 +1,53 @@
+--java.lang.AssertionError: ALTER TABLE t0 PACK_KEYS DEFAULT, DROP c0, ALGORITHM COPY, STATS_AUTO_RECALC DEFAULT, FORCE, ROW_FORMAT COMPACT, COMPRESSION 'ZLIB', RENAME t4, CHECKSUM 0, DELAY_KEY_WRITE 1, STATS_PERSISTENT 1, DISABLE KEYS, INSERT_METHOD LAST;
+--	at sqlancer.common.query.SQLQueryAdapter.checkException(SQLQueryAdapter.java:171)
+--	at sqlancer.common.query.SQLQueryAdapter.internalExecute(SQLQueryAdapter.java:148)
+--	at sqlancer.common.query.SQLQueryAdapter.execute(SQLQueryAdapter.java:123)
+--	at sqlancer.common.query.SQLQueryAdapter.execute(SQLQueryAdapter.java:103)
+--	at sqlancer.Main$QueryManager.execute(Main.java:381)
+--	at sqlancer.GlobalState.executeStatement(GlobalState.java:108)
+--	at sqlancer.StatementExecutor.executeStatements(StatementExecutor.java:70)
+--	at sqlancer.mysql.MySQLProvider.generateDatabase(MySQLProvider.java:154)
+--	at sqlancer.mysql.MySQLProvider.generateDatabase(MySQLProvider.java:1)
+--	at sqlancer.ProviderAdapter.generateAndTestDatabase(ProviderAdapter.java:52)
+--	at sqlancer.Main$DBMSExecutor.run(Main.java:483)
+--	at sqlancer.Main$2.run(Main.java:747)
+--	at sqlancer.Main$2.runThread(Main.java:729)
+--	at sqlancer.Main$2.run(Main.java:720)
+--	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1136)
+--	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:635)
+--	at java.base/java.lang.Thread.run(Thread.java:840)
+--Caused by: java.sql.SQLException: Compression failed with the following error : Punch hole not supported by the filesystem or the tablespace page size is not large enough.
+--	at com.mysql.cj.jdbc.exceptions.SQLError.createSQLException(SQLError.java:121)
+--	at com.mysql.cj.jdbc.exceptions.SQLExceptionsMapping.translateException(SQLExceptionsMapping.java:114)
+--	at com.mysql.cj.jdbc.StatementImpl.executeInternal(StatementImpl.java:839)
+--	at com.mysql.cj.jdbc.StatementImpl.execute(StatementImpl.java:687)
+--	at sqlancer.common.query.SQLQueryAdapter.internalExecute(SQLQueryAdapter.java:141)
+--	... 15 more
+---- Time: 2026/12/10 13:41:33
+-- Database: database51
+-- Database version: 26.10.0
+-- seed value: 1796890246561
+DROP DATABASE IF EXISTS database51;
+CREATE DATABASE database51;
+USE database51;
+CREATE TABLE IF NOT EXISTS t0(c0 FLOAT UNSIGNED  STORAGE MEMORY PRIMARY KEY NOT NULL UNIQUE KEY, c1 DECIMAL UNSIGNED  UNIQUE KEY STORAGE DISK, c2 DOUBLE UNSIGNED  NULL ) ;
+DELETE QUICK FROM t0 WHERE  EXISTS (SELECT 1);
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database51';
+ALTER TABLE t0 DISABLE KEYS, INSERT_METHOD LAST;
+INSERT LOW_PRIORITY INTO t0(c0, c1) VALUES(0.3922690948932668, -2025160756);
+REPLACE DELAYED INTO t0(c1) VALUES(-1353548315), (2096006315), (2.096006315E9);
+INSERT IGNORE INTO t0(c2, c1) VALUES("2096006315", 0.5441072645958802), (NULL, NULL), (1710878535, NULL);
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database51';
+DELETE LOW_PRIORITY FROM t0 WHERE 0.5890925130907078;
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database51';
+REPLACE INTO t0(c0, c1) VALUES('	A', -2025160756);
+INSERT LOW_PRIORITY IGNORE INTO t0(c0) VALUES(2096006315);
+UPDATE t0 SET c1=DEFAULT, c0=NULL WHERE (- ((! (t0.c0))));
+CHECK TABLE t0 EXTENDED;
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database51';
+REPLACE INTO t0(c1) VALUES(NULL);
+INSERT HIGH_PRIORITY IGNORE INTO t0(c0) VALUES(NULL);
+INSERT IGNORE INTO t0(c2, c0, c1) VALUES(1.710878535E9, -1866609479, 709070966), (1.710878535E9, 'ࠫ,X}꺯km*', NULL), (1761826542, 0.35233233133566166, 0.5325091364532593);
+DELETE QUICK FROM t0;
+UPDATE t0 SET c1=DEFAULT, c0=DEFAULT WHERE BIT_COUNT((t0.c1) IS NOT TRUE);
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database51';

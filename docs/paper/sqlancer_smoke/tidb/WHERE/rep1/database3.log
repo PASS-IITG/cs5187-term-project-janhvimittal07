@@ -1,0 +1,43 @@
+--java.lang.AssertionError: Found a potential bug, please check log for detail.
+--	at sqlancer.Main$DBMSExecutor.run(Main.java:564)
+--	at sqlancer.Main$2.run(Main.java:747)
+--	at sqlancer.Main$2.runThread(Main.java:729)
+--	at sqlancer.Main$2.run(Main.java:720)
+--	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1136)
+--	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:635)
+--	at java.base/java.lang.Thread.run(Thread.java:840)
+---- Time: 2026/12/10 14:53:16
+-- Database: database3
+-- Database version: 8.0.11-TiDB-v9.0.0-beta.2.pre-2755-g5d20b5fc6c
+-- seed value: 1796890726149
+USE test;
+DROP DATABASE IF EXISTS database3;
+CREATE DATABASE database3;
+USE database3;
+CREATE TABLE t0(c0 SMALLINT UNSIGNED DEFAULT 447694571 )PARTITION BY HASH(false) PARTITIONS 53;
+CREATE TABLE t0(c0 NUMERIC , c1 SMALLINT ZEROFILL , c2 NUMERIC UNSIGNED ZEROFILL );
+CREATE TABLE t1(c0 NUMERIC );
+INSERT INTO t1(c0) VALUES (1386536279) ON DUPLICATE KEY UPDATE c0=(CASE ((295344071) IS NULL) WHEN ((1898646965) IS NULL) THEN ((t1.c0)|(77802246)) ELSE true END );
+set @@tidb_index_lookup_concurrency=19;
+TRUNCATE t1;
+ALTER TABLE t0  DROP c1;
+INSERT INTO t0(c0, c2) VALUES (1058933491, -1787153934), (NULL, -1122125438), (1584852039, 35548156) ON DUPLICATE KEY UPDATE c2=t0.c2;
+REPLACE INTO t0 VALUES (-1473404714, 1410229836), (-1637647819, 1749055324);
+REPLACE INTO t1(c0) VALUES (933602845), (-542977282), (1296342759), (NULL);
+REPLACE INTO t0(c2, c0) VALUES (-1210616492, -14817034);
+INSERT IGNORE  INTO t0(c2) VALUES (-156918171) ON DUPLICATE KEY UPDATE c2=t0.c0;
+REPLACE INTO t1 VALUES (-2124069472), (853711210);
+UPDATE t1 SET c0=1131005798 WHERE (CASE '1253348044' WHEN t1.c0 THEN UNHEX((((CASE true WHEN 'TRUE' THEN 0.027457079157659936 ELSE t1.c0 END ))AND((CASE t1.c0 WHEN 2090640851 THEN t1.c0 ELSE t1.c0 END )))) ELSE NULL END );
+ALTER TABLE t1  ORDER BY c0 DESC;
+ALTER TABLE t0  ORDER BY c0, c2;
+set @@tidb_skip_utf8_check=0;
+UPDATE t0 SET c0='嫎', c2=568442857 WHERE (CASE NULL WHEN 0.5545741844901498 THEN -1524834120 ELSE LOG10(NULL) END );
+ANALYZE TABLE t1 ALL COLUMNS WITH 90 BUCKETS;
+ALTER TABLE t0 MODIFY c0 BLOB;
+CREATE INDEX i0 ON t0(c2 ASC, c0(497));
+REPLACE INTO t0(c2, c0) VALUES (NULL, 'n	L&	');
+ALTER TABLE t1  CHANGE c0 c0 DECIMAL NOT NULL ;
+-- Query: "SELECT t0.c2, t1.c0, t0.c0 FROM  t0 STRAIGHT_JOIN t1 ON ((-624940541)NOT LIKE(((false)&(((t1.c0)<<(t0.c2))))))"; It misses: "[01749055324, 00000000000, 01410229836]"\n-- Query: "SELECT t0.c2, t1.c0, t0.c0 FROM  t0 STRAIGHT_JOIN t1 ON ((-624940541)NOT LIKE(((false)&(((t1.c0)<<(t0.c2)))))) WHERE true UNION ALL SELECT t0.c2, t1.c0, t0.c0 FROM  t0 STRAIGHT_JOIN t1 ON ((-624940541)NOT LIKE(((false)&(((t1.c0)<<(t0.c2)))))) WHERE (NOT (true)) UNION ALL SELECT t0.c2, t1.c0, t0.c0 FROM  t0 STRAIGHT_JOIN t1 ON ((-624940541)NOT LIKE(((false)&(((t1.c0)<<(t0.c2)))))) WHERE ((true) IS NULL)"; It misses: "[0, 1410229836, 1749055324]";
+-- On the database set up by the statements above, the result sets of the following queries mismatch:;
+-- SELECT t0.c2, t1.c0, t0.c0 FROM  t0 STRAIGHT_JOIN t1 ON ((-624940541)NOT LIKE(((false)&(((t1.c0)<<(t0.c2))))));
+-- SELECT t0.c2, t1.c0, t0.c0 FROM  t0 STRAIGHT_JOIN t1 ON ((-624940541)NOT LIKE(((false)&(((t1.c0)<<(t0.c2)))))) WHERE true UNION ALL SELECT t0.c2, t1.c0, t0.c0 FROM  t0 STRAIGHT_JOIN t1 ON ((-624940541)NOT LIKE(((false)&(((t1.c0)<<(t0.c2)))))) WHERE (NOT (true)) UNION ALL SELECT t0.c2, t1.c0, t0.c0 FROM  t0 STRAIGHT_JOIN t1 ON ((-624940541)NOT LIKE(((false)&(((t1.c0)<<(t0.c2)))))) WHERE ((true) IS NULL);

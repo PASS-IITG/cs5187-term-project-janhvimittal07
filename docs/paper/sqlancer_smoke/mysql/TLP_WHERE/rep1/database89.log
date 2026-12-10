@@ -1,0 +1,70 @@
+--java.lang.AssertionError: ALTER TABLE t0 COMPRESSION 'ZLIB', INSERT_METHOD LAST, RENAME t0, ENABLE KEYS, DROP COLUMN c2, ALGORITHM COPY, STATS_PERSISTENT 0;
+--	at sqlancer.common.query.SQLQueryAdapter.checkException(SQLQueryAdapter.java:171)
+--	at sqlancer.common.query.SQLQueryAdapter.internalExecute(SQLQueryAdapter.java:148)
+--	at sqlancer.common.query.SQLQueryAdapter.execute(SQLQueryAdapter.java:123)
+--	at sqlancer.common.query.SQLQueryAdapter.execute(SQLQueryAdapter.java:103)
+--	at sqlancer.Main$QueryManager.execute(Main.java:381)
+--	at sqlancer.GlobalState.executeStatement(GlobalState.java:108)
+--	at sqlancer.StatementExecutor.executeStatements(StatementExecutor.java:70)
+--	at sqlancer.mysql.MySQLProvider.generateDatabase(MySQLProvider.java:154)
+--	at sqlancer.mysql.MySQLProvider.generateDatabase(MySQLProvider.java:1)
+--	at sqlancer.ProviderAdapter.generateAndTestDatabase(ProviderAdapter.java:52)
+--	at sqlancer.Main$DBMSExecutor.run(Main.java:483)
+--	at sqlancer.Main$2.run(Main.java:747)
+--	at sqlancer.Main$2.runThread(Main.java:729)
+--	at sqlancer.Main$2.run(Main.java:720)
+--	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1136)
+--	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:635)
+--	at java.base/java.lang.Thread.run(Thread.java:840)
+--Caused by: java.sql.SQLException: Compression failed with the following error : Punch hole not supported by the filesystem or the tablespace page size is not large enough.
+--	at com.mysql.cj.jdbc.exceptions.SQLError.createSQLException(SQLError.java:121)
+--	at com.mysql.cj.jdbc.exceptions.SQLExceptionsMapping.translateException(SQLExceptionsMapping.java:114)
+--	at com.mysql.cj.jdbc.StatementImpl.executeInternal(StatementImpl.java:839)
+--	at com.mysql.cj.jdbc.StatementImpl.execute(StatementImpl.java:687)
+--	at sqlancer.common.query.SQLQueryAdapter.internalExecute(SQLQueryAdapter.java:141)
+--	... 15 more
+---- Time: 2026/12/10 13:42:19
+-- Database: database89
+-- Database version: 26.10.0
+-- seed value: 1796890246599
+DROP DATABASE IF EXISTS database89;
+CREATE DATABASE database89;
+USE database89;
+CREATE TABLE t0(c0 SMALLINT  COLUMN_FORMAT DYNAMIC COMMENT 'asdf'    UNIQUE KEY STORAGE DISK, c1 INT(120)  STORAGE MEMORY  UNIQUE KEY , c2 SMALLINT(92)   UNIQUE KEY  COLUMN_FORMAT FIXED) ;
+INSERT INTO t0(c0, c2) VALUES(-215366034, NULL);
+REPLACE DELAYED INTO t0(c1, c0) VALUES(-2.15366034E8, NULL);
+REPLACE DELAYED INTO t0(c2, c1) VALUES(0.34454667397855876, 0.11639889115787427), (NULL, -1735904972), (333377943, 0.18295861809743352), (-2.15366034E8, 0.41492961837249376), (NULL, NULL);
+REPLACE LOW_PRIORITY INTO t0(c2) VALUES(1124270192);
+INSERT LOW_PRIORITY INTO t0(c0, c1, c2) VALUES(-1735904972, NULL, 0.43417453545702), (1.124270192E9, 1317355298, NULL), (NULL, -814953235, -2.15366034E8);
+REPLACE INTO t0(c1, c2, c0) VALUES(0.01045302779756907, -215366034, NULL);
+INSERT DELAYED INTO t0(c0) VALUES(3.33377943E8), (-891056345), (NULL);
+INSERT INTO t0(c2) VALUES(NULL);
+INSERT IGNORE INTO t0(c1) VALUES(NULL);
+INSERT DELAYED IGNORE INTO t0(c2, c1, c0) VALUES(-1092315064, -814953235, 0.46775543647154993);
+INSERT DELAYED INTO t0(c1, c0) VALUES(1786339404, -1092315064);
+REPLACE INTO t0(c2) VALUES(NULL), (NULL), (NULL);
+REPLACE INTO t0(c0, c1) VALUES(NULL, NULL);
+INSERT DELAYED INTO t0(c2, c1) VALUES(-891056345, NULL);
+REPLACE LOW_PRIORITY INTO t0(c0) VALUES(-1993798913);
+INSERT HIGH_PRIORITY IGNORE INTO t0(c1) VALUES(NULL), (0.45905130725096255), (NULL);
+REPLACE INTO t0(c0) VALUES(1477285103), (-669903985), (-1.092315064E9);
+INSERT INTO t0(c2, c0) VALUES(NULL, 333377943);
+REPLACE LOW_PRIORITY INTO t0(c0, c2, c1) VALUES(0.22682345216848543, NULL, NULL);
+REPLACE INTO t0(c1, c0, c2) VALUES(NULL, NULL, 1898448599);
+INSERT DELAYED INTO t0(c1, c2, c0) VALUES(NULL, 456029831, NULL), (NULL, 0.3955174819502698, 0.16105646348758107), (-566592714, 713796137, NULL);
+REPLACE INTO t0(c2) VALUES(0.4309209985128942), (0.19906990239479527), (0.19802215737413076);
+REPLACE INTO t0(c0, c2, c1) VALUES(0.14196074521217572, NULL, -539356852);
+REPLACE DELAYED INTO t0(c2, c1, c0) VALUES(NULL, NULL, NULL);
+REPLACE DELAYED INTO t0(c1, c2, c0) VALUES(-1, -1993798913, NULL);
+INSERT LOW_PRIORITY IGNORE INTO t0(c2, c1, c0) VALUES(-2054504309, 1459020381, 333377943);
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database89';
+INSERT IGNORE INTO t0(c0) VALUES(NULL);
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database89';
+SET GLOBAL old_alter_table = OFF;
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database89';
+REPLACE INTO t0(c0, c2) VALUES(NULL, -1378964980);
+REPLACE INTO t0(c2) VALUES(NULL);
+REPLACE INTO t0(c2) VALUES(0.3153540182551893);
+ALTER TABLE t0 DELAY_KEY_WRITE 1, PACK_KEYS 0, INSERT_METHOD FIRST, STATS_AUTO_RECALC DEFAULT, ROW_FORMAT COMPACT;
+INSERT LOW_PRIORITY INTO t0(c2) VALUES(NULL);
+ALTER TABLE t0 STATS_PERSISTENT 0, RENAME t0, ROW_FORMAT REDUNDANT, FORCE, PACK_KEYS DEFAULT, ALGORITHM INSTANT, DELAY_KEY_WRITE 1;

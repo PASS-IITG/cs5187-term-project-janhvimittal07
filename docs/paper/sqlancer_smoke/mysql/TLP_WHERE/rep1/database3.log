@@ -1,0 +1,35 @@
+--java.lang.AssertionError: ALTER TABLE t0 FORCE, CHECKSUM 1, PACK_KEYS 1, STATS_PERSISTENT DEFAULT, STATS_AUTO_RECALC 0, RENAME t2, DELAY_KEY_WRITE 1, COMPRESSION 'ZLIB', INSERT_METHOD FIRST, ROW_FORMAT REDUNDANT;
+--	at sqlancer.common.query.SQLQueryAdapter.checkException(SQLQueryAdapter.java:171)
+--	at sqlancer.common.query.SQLQueryAdapter.internalExecute(SQLQueryAdapter.java:148)
+--	at sqlancer.common.query.SQLQueryAdapter.execute(SQLQueryAdapter.java:123)
+--	at sqlancer.common.query.SQLQueryAdapter.execute(SQLQueryAdapter.java:103)
+--	at sqlancer.Main$QueryManager.execute(Main.java:381)
+--	at sqlancer.GlobalState.executeStatement(GlobalState.java:108)
+--	at sqlancer.StatementExecutor.executeStatements(StatementExecutor.java:70)
+--	at sqlancer.mysql.MySQLProvider.generateDatabase(MySQLProvider.java:154)
+--	at sqlancer.mysql.MySQLProvider.generateDatabase(MySQLProvider.java:1)
+--	at sqlancer.ProviderAdapter.generateAndTestDatabase(ProviderAdapter.java:52)
+--	at sqlancer.Main$DBMSExecutor.run(Main.java:483)
+--	at sqlancer.Main$2.run(Main.java:747)
+--	at sqlancer.Main$2.runThread(Main.java:729)
+--	at sqlancer.Main$2.run(Main.java:720)
+--	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1136)
+--	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:635)
+--	at java.base/java.lang.Thread.run(Thread.java:840)
+--Caused by: java.sql.SQLException: Compression failed with the following error : Punch hole not supported by the filesystem or the tablespace page size is not large enough.
+--	at com.mysql.cj.jdbc.exceptions.SQLError.createSQLException(SQLError.java:121)
+--	at com.mysql.cj.jdbc.exceptions.SQLExceptionsMapping.translateException(SQLExceptionsMapping.java:114)
+--	at com.mysql.cj.jdbc.StatementImpl.executeInternal(StatementImpl.java:839)
+--	at com.mysql.cj.jdbc.StatementImpl.execute(StatementImpl.java:687)
+--	at sqlancer.common.query.SQLQueryAdapter.internalExecute(SQLQueryAdapter.java:141)
+--	... 15 more
+---- Time: 2026/12/10 13:40:58
+-- Database: database3
+-- Database version: 26.10.0
+-- seed value: 1796890246513
+DROP DATABASE IF EXISTS database3;
+CREATE DATABASE database3;
+USE database3;
+CREATE TABLE t0(c0 MEDIUMINT(94) , c1 VARCHAR(500)  COLUMN_FORMAT DYNAMIC STORAGE DISK NULL COMMENT 'asdf' ) ;
+DELETE IGNORE FROM t0 WHERE "";
+REPLACE DELAYED INTO t0(c1) VALUES(886279676);

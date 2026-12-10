@@ -1,0 +1,86 @@
+--java.lang.AssertionError: ALTER TABLE t0 STATS_AUTO_RECALC 0, FORCE, STATS_PERSISTENT 0, COMPRESSION 'LZ4', DELAY_KEY_WRITE 1, CHECKSUM 1, PACK_KEYS 1, ROW_FORMAT REDUNDANT, INSERT_METHOD FIRST, DROP c2, RENAME TO t2, ALGORITHM COPY, ENABLE KEYS;
+--	at sqlancer.common.query.SQLQueryAdapter.checkException(SQLQueryAdapter.java:171)
+--	at sqlancer.common.query.SQLQueryAdapter.internalExecute(SQLQueryAdapter.java:148)
+--	at sqlancer.common.query.SQLQueryAdapter.execute(SQLQueryAdapter.java:123)
+--	at sqlancer.common.query.SQLQueryAdapter.execute(SQLQueryAdapter.java:103)
+--	at sqlancer.Main$QueryManager.execute(Main.java:381)
+--	at sqlancer.GlobalState.executeStatement(GlobalState.java:108)
+--	at sqlancer.StatementExecutor.executeStatements(StatementExecutor.java:70)
+--	at sqlancer.mysql.MySQLProvider.generateDatabase(MySQLProvider.java:154)
+--	at sqlancer.mysql.MySQLProvider.generateDatabase(MySQLProvider.java:1)
+--	at sqlancer.ProviderAdapter.generateAndTestDatabase(ProviderAdapter.java:52)
+--	at sqlancer.Main$DBMSExecutor.run(Main.java:483)
+--	at sqlancer.Main$2.run(Main.java:747)
+--	at sqlancer.Main$2.runThread(Main.java:729)
+--	at sqlancer.Main$2.run(Main.java:720)
+--	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1136)
+--	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:635)
+--	at java.base/java.lang.Thread.run(Thread.java:840)
+--Caused by: java.sql.SQLException: Compression failed with the following error : Punch hole not supported by the filesystem or the tablespace page size is not large enough.
+--	at com.mysql.cj.jdbc.exceptions.SQLError.createSQLException(SQLError.java:121)
+--	at com.mysql.cj.jdbc.exceptions.SQLExceptionsMapping.translateException(SQLExceptionsMapping.java:114)
+--	at com.mysql.cj.jdbc.StatementImpl.executeInternal(StatementImpl.java:839)
+--	at com.mysql.cj.jdbc.StatementImpl.execute(StatementImpl.java:687)
+--	at sqlancer.common.query.SQLQueryAdapter.internalExecute(SQLQueryAdapter.java:141)
+--	... 15 more
+---- Time: 2026/12/10 13:42:30
+-- Database: database99
+-- Database version: 26.10.0
+-- seed value: 1796890246609
+DROP DATABASE IF EXISTS database99;
+CREATE DATABASE database99;
+USE database99;
+CREATE TABLE IF NOT EXISTS t0(c0 DECIMAL UNSIGNED   COMMENT 'asdf'  COLUMN_FORMAT DEFAULT STORAGE DISK NULL, c1 FLOAT , c2 MEDIUMINT  COMMENT 'asdf' ) ;
+INSERT INTO t0(c0, c1, c2) VALUES(651717276, '8kK4n!+⊢', NULL);
+REPLACE INTO t0(c2, c1) VALUES(NULL, 1588153757), (1250957368, 0.9394713069937624), (-1004341983, NULL);
+INSERT IGNORE INTO t0(c2, c0, c1) VALUES(1880274670, -1194979088, 'IsjH뫧QF&');
+ALTER TABLE t0 FORCE, ROW_FORMAT DYNAMIC, STATS_AUTO_RECALC 1, CHECKSUM 0, STATS_PERSISTENT DEFAULT, RENAME t0, DROP COLUMN c0;
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database99';
+REPLACE INTO t0(c2) VALUES(0.4510689679064851);
+DELETE LOW_PRIORITY QUICK FROM t0 WHERE t0.c2;
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database99';
+INSERT HIGH_PRIORITY INTO t0(c1, c2) VALUES('*_>Tt', NULL);
+REPLACE INTO t0(c2) VALUES(-1412039009);
+INSERT INTO t0(c1, c2) VALUES(0.9834427982423172, NULL);
+INSERT HIGH_PRIORITY INTO t0(c1, c2) VALUES(0.4421019454013735, NULL);
+REPLACE LOW_PRIORITY INTO t0(c1, c2) VALUES(444520917, NULL);
+CHECKSUM TABLE t0;
+CHECK TABLE t0 FAST QUICK CHANGED EXTENDED;
+INSERT DELAYED IGNORE INTO t0(c1, c2) VALUES(NULL, 854864469);
+INSERT LOW_PRIORITY INTO t0(c2, c1) VALUES(-565713354, "-1876372410");
+INSERT IGNORE INTO t0(c1) VALUES(0.9573036511065236);
+INSERT IGNORE INTO t0(c1) VALUES(-576927878);
+SET SESSION internal_tmp_mem_storage_engine = MEMORY;
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database99';
+REPLACE DELAYED INTO t0(c2, c1) VALUES(0.2963752161540064, "0.9940519309547934");
+ANALYZE  TABLE t0 UPDATE HISTOGRAM ON c2, c1;
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database99';
+REPLACE DELAYED INTO t0(c2, c1) VALUES(NULL, NULL), (-570949810, 0.3278691464126706), (-577385577, NULL);
+INSERT IGNORE INTO t0(c2, c1) VALUES(NULL, "-370606947");
+REPLACE INTO t0(c1) VALUES(NULL);
+REPLACE DELAYED INTO t0(c1, c2) VALUES(0.18551286324776173, NULL), ('㺐N9B)', NULL), ("", -1128253020);
+INSERT DELAYED IGNORE INTO t0(c1) VALUES("➨");
+INSERT INTO t0(c1) VALUES(782596977);
+DELETE LOW_PRIORITY QUICK IGNORE FROM t0;
+REPLACE INTO t0(c1) VALUES('hxd0');
+REPLACE DELAYED INTO t0(c1, c2) VALUES(-16689674, NULL), (-116436649, 1.34040658E8), ('', -612676537), (0.4304043581695324, NULL), (1957920428, 0.25510363779448564);
+INSERT IGNORE INTO t0(c1) VALUES(NULL);
+REPLACE INTO t0(c1) VALUES(0.17340640152776332);
+SET GLOBAL max_seeks_for_key = 2374298280840234294;
+REPLACE INTO t0(c2) VALUES(0.193375409729731), (1.662808988E9), (NULL);
+INSERT DELAYED INTO t0(c2, c1) VALUES(480551264, "|D{3kG");
+REPLACE INTO t0(c1, c2) VALUES(0.5258715346915898, 1496999711);
+REPLACE DELAYED INTO t0(c1, c2) VALUES(448302737, -827113362);
+REPLACE INTO t0(c1) VALUES(NULL);
+DELETE LOW_PRIORITY FROM t0;
+REPLACE LOW_PRIORITY INTO t0(c1) VALUES(480551264), (0.2339637955588112), (1448267693);
+REPLACE INTO t0(c2, c1) VALUES(NULL, 0.5834236878599741);
+REPLACE INTO t0(c2, c1) VALUES(NULL, NULL);
+UPDATE t0 SET c2=DEFAULT, c1=-1905678144 WHERE  EXISTS (SELECT 1);
+INSERT LOW_PRIORITY INTO t0(c1, c2) VALUES(-675863125, -879592442);
+REPLACE INTO t0(c2, c1) VALUES(0.4391744880654914, NULL);
+REPLACE LOW_PRIORITY INTO t0(c1) VALUES("");
+INSERT INTO t0(c2, c1) VALUES(920780077, 960354898);
+REPLACE LOW_PRIORITY INTO t0(c2, c1) VALUES(NULL, NULL), (NULL, "\rvhY\r"), (1768045841, ''), (-487822562, -1183696891), (-1031882343, "L&1y");
+INSERT LOW_PRIORITY INTO t0(c2) VALUES(0.19246015871040945);
+REPLACE LOW_PRIORITY INTO t0(c1) VALUES(-1395896355);

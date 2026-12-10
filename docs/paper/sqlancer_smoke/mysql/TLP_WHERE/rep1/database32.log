@@ -1,0 +1,55 @@
+--java.lang.AssertionError: ALTER TABLE t0 CHECKSUM 0, ROW_FORMAT COMPACT, COMPRESSION 'ZLIB', DISABLE KEYS, PACK_KEYS 0;
+--	at sqlancer.common.query.SQLQueryAdapter.checkException(SQLQueryAdapter.java:171)
+--	at sqlancer.common.query.SQLQueryAdapter.internalExecute(SQLQueryAdapter.java:148)
+--	at sqlancer.common.query.SQLQueryAdapter.execute(SQLQueryAdapter.java:123)
+--	at sqlancer.common.query.SQLQueryAdapter.execute(SQLQueryAdapter.java:103)
+--	at sqlancer.Main$QueryManager.execute(Main.java:381)
+--	at sqlancer.GlobalState.executeStatement(GlobalState.java:108)
+--	at sqlancer.StatementExecutor.executeStatements(StatementExecutor.java:70)
+--	at sqlancer.mysql.MySQLProvider.generateDatabase(MySQLProvider.java:154)
+--	at sqlancer.mysql.MySQLProvider.generateDatabase(MySQLProvider.java:1)
+--	at sqlancer.ProviderAdapter.generateAndTestDatabase(ProviderAdapter.java:52)
+--	at sqlancer.Main$DBMSExecutor.run(Main.java:483)
+--	at sqlancer.Main$2.run(Main.java:747)
+--	at sqlancer.Main$2.runThread(Main.java:729)
+--	at sqlancer.Main$2.run(Main.java:720)
+--	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1136)
+--	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:635)
+--	at java.base/java.lang.Thread.run(Thread.java:840)
+--Caused by: java.sql.SQLException: Compression failed with the following error : Punch hole not supported by the filesystem or the tablespace page size is not large enough.
+--	at com.mysql.cj.jdbc.exceptions.SQLError.createSQLException(SQLError.java:121)
+--	at com.mysql.cj.jdbc.exceptions.SQLExceptionsMapping.translateException(SQLExceptionsMapping.java:114)
+--	at com.mysql.cj.jdbc.StatementImpl.executeInternal(StatementImpl.java:839)
+--	at com.mysql.cj.jdbc.StatementImpl.execute(StatementImpl.java:687)
+--	at sqlancer.common.query.SQLQueryAdapter.internalExecute(SQLQueryAdapter.java:141)
+--	... 15 more
+---- Time: 2026/12/10 13:41:22
+-- Database: database32
+-- Database version: 26.10.0
+-- seed value: 1796890246542
+DROP DATABASE IF EXISTS database32;
+CREATE DATABASE database32;
+USE database32;
+CREATE TABLE IF NOT EXISTS t0(c0 BIGINT  STORAGE MEMORY COMMENT 'asdf'  UNIQUE PRIMARY KEY) ;
+INSERT INTO t0(c0) VALUES(NULL), (2013216969), (2013216969);
+INSERT INTO t0(c0) VALUES(2013216969);
+INSERT IGNORE INTO t0(c0) VALUES(0.4400047035234209);
+UPDATE t0 SET c0=NULL;
+UPDATE t0 SET c0=0.4400047035234209;
+UPDATE t0 SET c0=2013216969;
+UPDATE t0 SET c0=-1954902868;
+UPDATE t0 SET c0= EXISTS (SELECT 1) WHERE t0.c0;
+REPLACE LOW_PRIORITY INTO t0(c0) VALUES(0.08120590290211516);
+REPLACE INTO t0(c0) VALUES(0.3154316228263644);
+INSERT INTO t0(c0) VALUES(1535093545);
+CHECKSUM TABLE t0;
+INSERT IGNORE INTO t0(c0) VALUES(-2113164503);
+REPLACE INTO t0(c0) VALUES(-1113336);
+REPLACE LOW_PRIORITY INTO t0(c0) VALUES(0.033010808501081734);
+UPDATE t0 SET c0=0.9825250753077978 WHERE (CAST((CASE t0.c0 WHEN t0.c0 THEN t0.c0 ELSE t0.c0 END) AS SIGNED)) XOR (LEAST('h#oblf', t0.c0));
+UPDATE t0 SET c0=(+ ((CAST(t0.c0 AS SIGNED)) IN (('uC''Z(em⬚') AND (-2113164503))));
+UPDATE t0 SET c0=-2113164503;
+UPDATE t0 SET c0=-2113164503;
+UPDATE t0 SET c0=DEFAULT WHERE (! (( EXISTS (SELECT 1)) OR (-1143160897)));
+UPDATE t0 SET c0=DEFAULT WHERE ((+ (BIT_COUNT(-1143160897)))) IS NOT TRUE;
+INSERT HIGH_PRIORITY IGNORE INTO t0(c0) VALUES(0.17067362804162256);

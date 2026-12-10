@@ -1,0 +1,82 @@
+--java.lang.AssertionError: ALTER TABLE t2 DELAY_KEY_WRITE 0, COMPRESSION 'LZ4';
+--	at sqlancer.common.query.SQLQueryAdapter.checkException(SQLQueryAdapter.java:171)
+--	at sqlancer.common.query.SQLQueryAdapter.internalExecute(SQLQueryAdapter.java:148)
+--	at sqlancer.common.query.SQLQueryAdapter.execute(SQLQueryAdapter.java:123)
+--	at sqlancer.common.query.SQLQueryAdapter.execute(SQLQueryAdapter.java:103)
+--	at sqlancer.Main$QueryManager.execute(Main.java:381)
+--	at sqlancer.GlobalState.executeStatement(GlobalState.java:108)
+--	at sqlancer.StatementExecutor.executeStatements(StatementExecutor.java:70)
+--	at sqlancer.mysql.MySQLProvider.generateDatabase(MySQLProvider.java:154)
+--	at sqlancer.mysql.MySQLProvider.generateDatabase(MySQLProvider.java:1)
+--	at sqlancer.ProviderAdapter.generateAndTestDatabase(ProviderAdapter.java:52)
+--	at sqlancer.Main$DBMSExecutor.run(Main.java:483)
+--	at sqlancer.Main$2.run(Main.java:747)
+--	at sqlancer.Main$2.runThread(Main.java:729)
+--	at sqlancer.Main$2.run(Main.java:720)
+--	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1136)
+--	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:635)
+--	at java.base/java.lang.Thread.run(Thread.java:840)
+--Caused by: java.sql.SQLException: Compression failed with the following error : Punch hole not supported by the filesystem or the tablespace page size is not large enough.
+--	at com.mysql.cj.jdbc.exceptions.SQLError.createSQLException(SQLError.java:121)
+--	at com.mysql.cj.jdbc.exceptions.SQLExceptionsMapping.translateException(SQLExceptionsMapping.java:114)
+--	at com.mysql.cj.jdbc.StatementImpl.executeInternal(StatementImpl.java:839)
+--	at com.mysql.cj.jdbc.StatementImpl.execute(StatementImpl.java:687)
+--	at sqlancer.common.query.SQLQueryAdapter.internalExecute(SQLQueryAdapter.java:141)
+--	... 15 more
+---- Time: 2026/12/10 13:41:33
+-- Database: database50
+-- Database version: 26.10.0
+-- seed value: 1796890246560
+DROP DATABASE IF EXISTS database50;
+CREATE DATABASE database50;
+USE database50;
+CREATE TABLE t0(c0 FLOAT , c1 BIGINT(57)  STORAGE MEMORY COMMENT 'asdf'  PRIMARY KEY) ;
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database50';
+REPLACE INTO t0(c0, c1) VALUES("", -875879563), (0.777853452746773, NULL), (0.9481865872199303, NULL);
+REPLACE INTO t0(c0) VALUES('n1V2F');
+REPLACE DELAYED INTO t0(c0) VALUES(1982360735);
+INSERT HIGH_PRIORITY IGNORE INTO t0(c1) VALUES(1841911631), (-2047538952), (-190374288);
+REPLACE DELAYED INTO t0(c1, c0) VALUES(361634465, "-1818014305"), (NULL, 445715218), (NULL, 0.14374178230882362);
+REPLACE LOW_PRIORITY INTO t0(c0, c1) VALUES(1460264539, NULL), (0.40827143028880863, -55459069), (5.8246422E8, NULL);
+INSERT IGNORE INTO t0(c0, c1) VALUES(NULL, NULL);
+UPDATE t0 SET c0=CAST(2098946724 AS SIGNED) WHERE ((NOT (BIT_COUNT(-1984736843)))) OR (LEAST('-1070412787', t0.c1));
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database50';
+REPLACE INTO t0(c0, c1) VALUES(0.27071831825692927, -621123463), ('u洪wY', -2083792149), ("-.*hx]k", NULL);
+REPLACE INTO t0(c0) VALUES(NULL), (677646043), (-1651742901);
+REPLACE DELAYED INTO t0(c1) VALUES(-203789360), (0.3039398221361528), (-1111005388);
+DROP INDEX `PRIMARY` ON t0 ALGORITHM=COPY;
+REPLACE LOW_PRIORITY INTO t0(c0, c1) VALUES(1.060892333E9, NULL);
+REPLACE DELAYED INTO t0(c1, c0) VALUES(NULL, "Xx~7O");
+REPLACE INTO t0(c1) VALUES(-1826307221);
+INSERT IGNORE INTO t0(c1) VALUES(0.012107182571097552);
+INSERT HIGH_PRIORITY IGNORE INTO t0(c0, c1) VALUES(NULL, NULL);
+REPLACE INTO t0(c1) VALUES(-1872588856);
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database50';
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database50';
+CREATE UNIQUE INDEX i0 USING HASH ON t0(c1) VISIBLE ALGORITHM= INPLACE;
+CREATE INDEX i0 USING HASH ON t0(c1, c0) VISIBLE;
+INSERT IGNORE INTO t0(c0) VALUES(2033750594);
+INSERT LOW_PRIORITY INTO t0(c0, c1) VALUES(950584143, -1.39678331E9);
+REPLACE LOW_PRIORITY INTO t0(c1, c0) VALUES(43497287, "805158045");
+REPLACE DELAYED INTO t0(c1) VALUES(-203047529);
+INSERT HIGH_PRIORITY IGNORE INTO t0(c1, c0) VALUES(-1821527251, 0.26983449339766896);
+INSERT INTO t0(c1, c0) VALUES(1960164231, '-2137223718');
+REPLACE INTO t0(c1) VALUES(NULL);
+REPLACE LOW_PRIORITY INTO t0(c1) VALUES(0.2393963160058128);
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database50';
+INSERT LOW_PRIORITY IGNORE INTO t0(c0, c1) VALUES(NULL, 0.3342913328485332);
+ALTER TABLE t0 ENABLE KEYS, FORCE, ROW_FORMAT REDUNDANT, STATS_PERSISTENT 0, DROP c0, STATS_AUTO_RECALC DEFAULT;
+REPLACE INTO t0(c1) VALUES(0.08903910984978325);
+REPLACE INTO t0(c1) VALUES(NULL);
+INSERT HIGH_PRIORITY INTO t0(c1) VALUES(NULL);
+REPLACE LOW_PRIORITY INTO t0(c1) VALUES(0.4561069063340706);
+DELETE IGNORE FROM t0 WHERE t0.c1;
+SET GLOBAL range_alloc_block_size = 4706954242548048939;
+INSERT INTO t0(c1) VALUES(NULL);
+REPLACE LOW_PRIORITY INTO t0(c1) VALUES(NULL), (0.17793793101269673), (NULL);
+REPLACE LOW_PRIORITY INTO t0(c1) VALUES(1819831233), (NULL), (0.4053253500404699);
+INSERT INTO t0(c1) VALUES(0.10569889095155749);
+INSERT DELAYED IGNORE INTO t0(c1) VALUES(NULL);
+REPLACE INTO t0(c1) VALUES(0.43903207833903857);
+ALTER TABLE t0 STATS_AUTO_RECALC 1, RENAME t2;
+CREATE INDEX i8 USING BTREE ON t2(c1 ASC) ALGORITHM= COPY;

@@ -1,0 +1,76 @@
+--java.lang.AssertionError: ALTER TABLE t0 ENABLE KEYS, RENAME t2, STATS_PERSISTENT 0, COMPRESSION 'LZ4', DELAY_KEY_WRITE 0, INSERT_METHOD NO, ROW_FORMAT DEFAULT, STATS_AUTO_RECALC DEFAULT, PACK_KEYS DEFAULT, CHECKSUM 0;
+--	at sqlancer.common.query.SQLQueryAdapter.checkException(SQLQueryAdapter.java:171)
+--	at sqlancer.common.query.SQLQueryAdapter.internalExecute(SQLQueryAdapter.java:148)
+--	at sqlancer.common.query.SQLQueryAdapter.execute(SQLQueryAdapter.java:123)
+--	at sqlancer.common.query.SQLQueryAdapter.execute(SQLQueryAdapter.java:103)
+--	at sqlancer.Main$QueryManager.execute(Main.java:381)
+--	at sqlancer.GlobalState.executeStatement(GlobalState.java:108)
+--	at sqlancer.StatementExecutor.executeStatements(StatementExecutor.java:70)
+--	at sqlancer.mysql.MySQLProvider.generateDatabase(MySQLProvider.java:154)
+--	at sqlancer.mysql.MySQLProvider.generateDatabase(MySQLProvider.java:1)
+--	at sqlancer.ProviderAdapter.generateAndTestDatabase(ProviderAdapter.java:52)
+--	at sqlancer.Main$DBMSExecutor.run(Main.java:483)
+--	at sqlancer.Main$2.run(Main.java:747)
+--	at sqlancer.Main$2.runThread(Main.java:729)
+--	at sqlancer.Main$2.run(Main.java:720)
+--	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1136)
+--	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:635)
+--	at java.base/java.lang.Thread.run(Thread.java:840)
+--Caused by: java.sql.SQLException: Compression failed with the following error : Punch hole not supported by the filesystem or the tablespace page size is not large enough.
+--	at com.mysql.cj.jdbc.exceptions.SQLError.createSQLException(SQLError.java:121)
+--	at com.mysql.cj.jdbc.exceptions.SQLExceptionsMapping.translateException(SQLExceptionsMapping.java:114)
+--	at com.mysql.cj.jdbc.StatementImpl.executeInternal(StatementImpl.java:839)
+--	at com.mysql.cj.jdbc.StatementImpl.execute(StatementImpl.java:687)
+--	at sqlancer.common.query.SQLQueryAdapter.internalExecute(SQLQueryAdapter.java:141)
+--	... 15 more
+---- Time: 2026/12/10 13:41:04
+-- Database: database11
+-- Database version: 26.10.0
+-- seed value: 1796890246521
+DROP DATABASE IF EXISTS database11;
+CREATE DATABASE database11;
+USE database11;
+CREATE TABLE t0(c0 LONGTEXT ) MAX_ROWS = 1940660098550614193, STATS_SAMPLE_PAGES = 28129;
+CREATE UNIQUE INDEX i0 USING BTREE ON t0(c0);
+CREATE INDEX i0 USING HASH ON t0(c0 ASC) VISIBLE;
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database11';
+INSERT INTO t0(c0) VALUES(NULL), (0.10784147627754193), (0.4297136495200705);
+ALTER TABLE t0 DELAY_KEY_WRITE 0, STATS_PERSISTENT DEFAULT, PACK_KEYS DEFAULT, CHECKSUM 0, STATS_AUTO_RECALC 1, RENAME t0;
+INSERT INTO t0(c0) VALUES("Uqs꿯");
+CREATE INDEX i0 USING HASH ON t0(c0(4)) VISIBLE;
+REPLACE INTO t0(c0) VALUES("-1518718082");
+UPDATE t0 SET c0=DEFAULT;
+DELETE LOW_PRIORITY QUICK IGNORE FROM t0;
+UPDATE t0 SET c0=-1604046306 WHERE 0.5317051820815538;
+REPLACE DELAYED INTO t0(c0) VALUES(0.6459828597333569);
+INSERT IGNORE INTO t0(c0) VALUES(358888957);
+CHECK TABLE t0 MEDIUM QUICK FOR UPGRADE FAST EXTENDED;
+SET GLOBAL concurrent_insert = 1;
+INSERT LOW_PRIORITY IGNORE INTO t0(c0) VALUES('#20B[');
+ANALYZE LOCAL TABLE t0 UPDATE HISTOGRAM ON c0;
+INSERT IGNORE INTO t0(c0) VALUES(NULL);
+INSERT INTO t0(c0) VALUES(-1943918960);
+REPLACE LOW_PRIORITY INTO t0(c0) VALUES(0.3442673137338723);
+DELETE LOW_PRIORITY FROM t0;
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database11';
+SET GLOBAL host_cache_size = 17810;
+INSERT INTO t0(c0) VALUES(NULL);
+REPLACE INTO t0(c0) VALUES(0.7114276846889851);
+CREATE INDEX i1 ON t0(c0) ALGORITHM= INPLACE;
+CREATE UNIQUE INDEX i1 ON t0(c0(2)) VISIBLE ALGORITHM INPLACE;
+INSERT HIGH_PRIORITY INTO t0(c0) VALUES("-1478524855");
+DELETE FROM t0;
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database11';
+UPDATE t0 SET c0=0.4484121065945248;
+REPLACE DELAYED INTO t0(c0) VALUES('ች謃ima#3G'), (0.18238246480092501), (-2007844870);
+INSERT IGNORE INTO t0(c0) VALUES(0);
+REPLACE INTO t0(c0) VALUES(NULL);
+DROP INDEX i0 ON t0 ALGORITHM=INPLACE LOCK=DEFAULT;
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database11';
+REPLACE DELAYED INTO t0(c0) VALUES(0.577086190115973);
+UPDATE t0 SET c0=683782572;
+INSERT IGNORE INTO t0(c0) VALUES(")*rzxy鿗");
+ALTER TABLE t0 COMPRESSION 'ZLIB', ALGORITHM INPLACE, DISABLE KEYS, FORCE, DELAY_KEY_WRITE 0, RENAME t0, STATS_PERSISTENT DEFAULT, PACK_KEYS 1, STATS_AUTO_RECALC 0, ROW_FORMAT COMPRESSED;
+ALTER TABLE t0 STATS_AUTO_RECALC 1, ROW_FORMAT FIXED, RENAME TO t0, COMPRESSION 'LZ4', FORCE, DISABLE KEYS, CHECKSUM 0, ALGORITHM DEFAULT, STATS_PERSISTENT 0, INSERT_METHOD NO, DELAY_KEY_WRITE 1;
+ALTER TABLE t0 PACK_KEYS 1, COMPRESSION 'LZ4', DELAY_KEY_WRITE 1, ALGORITHM INSTANT, DISABLE KEYS;
+ALTER TABLE t0 ROW_FORMAT COMPRESSED, STATS_AUTO_RECALC 1, COMPRESSION 'ZLIB';

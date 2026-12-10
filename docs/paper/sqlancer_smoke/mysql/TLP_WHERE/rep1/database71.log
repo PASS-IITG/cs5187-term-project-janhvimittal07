@@ -1,0 +1,62 @@
+--java.lang.AssertionError: ALTER TABLE t0 INSERT_METHOD FIRST, PACK_KEYS 1, STATS_PERSISTENT 0, CHECKSUM 0, COMPRESSION 'LZ4';
+--	at sqlancer.common.query.SQLQueryAdapter.checkException(SQLQueryAdapter.java:171)
+--	at sqlancer.common.query.SQLQueryAdapter.internalExecute(SQLQueryAdapter.java:148)
+--	at sqlancer.common.query.SQLQueryAdapter.execute(SQLQueryAdapter.java:123)
+--	at sqlancer.common.query.SQLQueryAdapter.execute(SQLQueryAdapter.java:103)
+--	at sqlancer.Main$QueryManager.execute(Main.java:381)
+--	at sqlancer.GlobalState.executeStatement(GlobalState.java:108)
+--	at sqlancer.StatementExecutor.executeStatements(StatementExecutor.java:70)
+--	at sqlancer.mysql.MySQLProvider.generateDatabase(MySQLProvider.java:154)
+--	at sqlancer.mysql.MySQLProvider.generateDatabase(MySQLProvider.java:1)
+--	at sqlancer.ProviderAdapter.generateAndTestDatabase(ProviderAdapter.java:52)
+--	at sqlancer.Main$DBMSExecutor.run(Main.java:483)
+--	at sqlancer.Main$2.run(Main.java:747)
+--	at sqlancer.Main$2.runThread(Main.java:729)
+--	at sqlancer.Main$2.run(Main.java:720)
+--	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1136)
+--	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:635)
+--	at java.base/java.lang.Thread.run(Thread.java:840)
+--Caused by: java.sql.SQLException: Compression failed with the following error : Punch hole not supported by the filesystem or the tablespace page size is not large enough.
+--	at com.mysql.cj.jdbc.exceptions.SQLError.createSQLException(SQLError.java:121)
+--	at com.mysql.cj.jdbc.exceptions.SQLExceptionsMapping.translateException(SQLExceptionsMapping.java:114)
+--	at com.mysql.cj.jdbc.StatementImpl.executeInternal(StatementImpl.java:839)
+--	at com.mysql.cj.jdbc.StatementImpl.execute(StatementImpl.java:687)
+--	at sqlancer.common.query.SQLQueryAdapter.internalExecute(SQLQueryAdapter.java:141)
+--	... 15 more
+---- Time: 2026/12/10 13:41:54
+-- Database: database71
+-- Database version: 26.10.0
+-- seed value: 1796890246581
+DROP DATABASE IF EXISTS database71;
+CREATE DATABASE database71;
+USE database71;
+CREATE TABLE t0(c0 DECIMAL  STORAGE MEMORY COMMENT 'asdf'  ) COMPRESSION = 'NONE', CHECKSUM = 1;
+REPLACE INTO t0(c0) VALUES(-1099758729);
+UPDATE t0 SET c0=NULL;
+ALTER TABLE t0 STATS_AUTO_RECALC 0, ROW_FORMAT DEFAULT, STATS_PERSISTENT 1, PACK_KEYS 0, ALGORITHM INPLACE, RENAME TO t0, FORCE, DISABLE KEYS, CHECKSUM 1, DELAY_KEY_WRITE 1;
+ALTER TABLE t0 COMPRESSION 'NONE', FORCE;
+DELETE LOW_PRIORITY IGNORE FROM t0;
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database71';
+REPLACE INTO t0(c0) VALUES(1680132394);
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database71';
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database71';
+INSERT INTO t0(c0) VALUES(NULL);
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database71';
+UPDATE t0 SET c0=",r";
+UPDATE t0 SET c0=DEFAULT;
+DELETE QUICK IGNORE FROM t0;
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database71';
+SET GLOBAL schema_definition_cache = 252685;
+INSERT HIGH_PRIORITY IGNORE INTO t0(c0) VALUES(NULL);
+SET GLOBAL join_buffer_size = 1982545158803853220;
+ALTER TABLE t0 ROW_FORMAT DEFAULT, DELAY_KEY_WRITE 1, CHECKSUM 0, PACK_KEYS 1, STATS_PERSISTENT 1, COMPRESSION 'NONE', RENAME TO t0, INSERT_METHOD FIRST, ALGORITHM DEFAULT, DISABLE KEYS, STATS_AUTO_RECALC DEFAULT, FORCE;
+UPDATE t0 SET c0=DEFAULT WHERE t0.c0;
+UPDATE t0 SET c0=DEFAULT WHERE ((COALESCE(0.7154151025390404, t0.c0, "1190139739", NULL)) IS NULL) != ( EXISTS (SELECT 1 wHERE FALSE));
+SET GLOBAL eq_range_index_dive_limit = 4042287691;
+REPLACE LOW_PRIORITY INTO t0(c0) VALUES(NULL);
+DELETE FROM t0;
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database71';
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database71';
+REPLACE INTO t0(c0) VALUES(-634922635);
+REPLACE LOW_PRIORITY INTO t0(c0) VALUES(NULL);
+ALTER TABLE t0 RENAME t0, CHECKSUM 0, FORCE, COMPRESSION 'LZ4', DISABLE KEYS, PACK_KEYS DEFAULT, ROW_FORMAT FIXED;

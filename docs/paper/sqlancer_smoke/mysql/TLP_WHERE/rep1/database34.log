@@ -1,0 +1,56 @@
+--java.lang.AssertionError: ALTER TABLE t0 FORCE, ALGORITHM COPY, COMPRESSION 'LZ4';
+--	at sqlancer.common.query.SQLQueryAdapter.checkException(SQLQueryAdapter.java:171)
+--	at sqlancer.common.query.SQLQueryAdapter.internalExecute(SQLQueryAdapter.java:148)
+--	at sqlancer.common.query.SQLQueryAdapter.execute(SQLQueryAdapter.java:123)
+--	at sqlancer.common.query.SQLQueryAdapter.execute(SQLQueryAdapter.java:103)
+--	at sqlancer.Main$QueryManager.execute(Main.java:381)
+--	at sqlancer.GlobalState.executeStatement(GlobalState.java:108)
+--	at sqlancer.StatementExecutor.executeStatements(StatementExecutor.java:70)
+--	at sqlancer.mysql.MySQLProvider.generateDatabase(MySQLProvider.java:154)
+--	at sqlancer.mysql.MySQLProvider.generateDatabase(MySQLProvider.java:1)
+--	at sqlancer.ProviderAdapter.generateAndTestDatabase(ProviderAdapter.java:52)
+--	at sqlancer.Main$DBMSExecutor.run(Main.java:483)
+--	at sqlancer.Main$2.run(Main.java:747)
+--	at sqlancer.Main$2.runThread(Main.java:729)
+--	at sqlancer.Main$2.run(Main.java:720)
+--	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1136)
+--	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:635)
+--	at java.base/java.lang.Thread.run(Thread.java:840)
+--Caused by: java.sql.SQLException: Compression failed with the following error : Punch hole not supported by the filesystem or the tablespace page size is not large enough.
+--	at com.mysql.cj.jdbc.exceptions.SQLError.createSQLException(SQLError.java:121)
+--	at com.mysql.cj.jdbc.exceptions.SQLExceptionsMapping.translateException(SQLExceptionsMapping.java:114)
+--	at com.mysql.cj.jdbc.StatementImpl.executeInternal(StatementImpl.java:839)
+--	at com.mysql.cj.jdbc.StatementImpl.execute(StatementImpl.java:687)
+--	at sqlancer.common.query.SQLQueryAdapter.internalExecute(SQLQueryAdapter.java:141)
+--	... 15 more
+---- Time: 2026/12/10 13:41:24
+-- Database: database34
+-- Database version: 26.10.0
+-- seed value: 1796890246544
+DROP DATABASE IF EXISTS database34;
+CREATE DATABASE database34;
+USE database34;
+CREATE TABLE IF NOT EXISTS t0(c0 MEDIUMTEXT  COMMENT 'asdf'  COLUMN_FORMAT DYNAMIC NULL) ;
+UPDATE t0 SET c0=-1186975325 WHERE  EXISTS (SELECT 1 wHERE FALSE);
+ALTER TABLE t0 DELAY_KEY_WRITE 0;
+INSERT IGNORE INTO t0(c0) VALUES(-500765471);
+REPLACE INTO t0(c0) VALUES(NULL), (743163801), (NULL);
+REPLACE LOW_PRIORITY INTO t0(c0) VALUES(NULL);
+DELETE QUICK IGNORE FROM t0 WHERE -922651497;
+CREATE UNIQUE INDEX i0 ON t0(( EXISTS (SELECT 1 wHERE FALSE))) VISIBLE;
+CREATE INDEX i74 USING HASH ON t0(c0 DESC) VISIBLE;
+CREATE UNIQUE INDEX i0 USING BTREE ON t0((( EXISTS (SELECT 1)) IN (('') IN ((t0.c0) LIKE (0.5795561725217175)), (- ((t0.c0) > (t0.c0))),  EXISTS (SELECT 1)))) INVISIBLE ALGORITHM= DEFAULT;
+CREATE INDEX i0 ON t0(c0(2) DESC);
+SET GLOBAL query_alloc_block_size = 1150268089;
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database34';
+INSERT DELAYED IGNORE INTO t0(c0) VALUES("d1");
+REPLACE INTO t0(c0) VALUES(NULL), (0.8945931127972101), (NULL);
+INSERT LOW_PRIORITY INTO t0(c0) VALUES('');
+INSERT LOW_PRIORITY IGNORE INTO t0(c0) VALUES(NULL);
+UPDATE t0 SET c0=(+ ((CASE t0.c0 WHEN CAST(t0.c0 AS SIGNED) THEN (t0.c0) <= (-1186975325) ELSE (t0.c0) NOT IN (t0.c0) END)));
+UPDATE t0 SET c0=0.8945931127972101 WHERE 719465972;
+CHECKSUM TABLE t0;
+REPLACE DELAYED INTO t0(c0) VALUES('}4F7C');
+UPDATE t0 SET c0=0.6954410104824708;
+INSERT HIGH_PRIORITY IGNORE INTO t0(c0) VALUES(-1.186975325E9), (NULL), (151187207);
+INSERT IGNORE INTO t0(c0) VALUES("	3");

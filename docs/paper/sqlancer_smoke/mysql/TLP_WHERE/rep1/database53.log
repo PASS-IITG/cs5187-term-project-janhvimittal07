@@ -1,0 +1,63 @@
+--java.lang.AssertionError: ALTER TABLE t0 ENABLE KEYS, RENAME AS t2, INSERT_METHOD FIRST, DELAY_KEY_WRITE 1, CHECKSUM 0, STATS_PERSISTENT DEFAULT, ALGORITHM DEFAULT, ROW_FORMAT COMPACT, FORCE, COMPRESSION 'ZLIB', PACK_KEYS 1, STATS_AUTO_RECALC DEFAULT;
+--	at sqlancer.common.query.SQLQueryAdapter.checkException(SQLQueryAdapter.java:171)
+--	at sqlancer.common.query.SQLQueryAdapter.internalExecute(SQLQueryAdapter.java:148)
+--	at sqlancer.common.query.SQLQueryAdapter.execute(SQLQueryAdapter.java:123)
+--	at sqlancer.common.query.SQLQueryAdapter.execute(SQLQueryAdapter.java:103)
+--	at sqlancer.Main$QueryManager.execute(Main.java:381)
+--	at sqlancer.GlobalState.executeStatement(GlobalState.java:108)
+--	at sqlancer.StatementExecutor.executeStatements(StatementExecutor.java:70)
+--	at sqlancer.mysql.MySQLProvider.generateDatabase(MySQLProvider.java:154)
+--	at sqlancer.mysql.MySQLProvider.generateDatabase(MySQLProvider.java:1)
+--	at sqlancer.ProviderAdapter.generateAndTestDatabase(ProviderAdapter.java:52)
+--	at sqlancer.Main$DBMSExecutor.run(Main.java:483)
+--	at sqlancer.Main$2.run(Main.java:747)
+--	at sqlancer.Main$2.runThread(Main.java:729)
+--	at sqlancer.Main$2.run(Main.java:720)
+--	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1136)
+--	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:635)
+--	at java.base/java.lang.Thread.run(Thread.java:840)
+--Caused by: java.sql.SQLException: Compression failed with the following error : Punch hole not supported by the filesystem or the tablespace page size is not large enough.
+--	at com.mysql.cj.jdbc.exceptions.SQLError.createSQLException(SQLError.java:121)
+--	at com.mysql.cj.jdbc.exceptions.SQLExceptionsMapping.translateException(SQLExceptionsMapping.java:114)
+--	at com.mysql.cj.jdbc.StatementImpl.executeInternal(StatementImpl.java:839)
+--	at com.mysql.cj.jdbc.StatementImpl.execute(StatementImpl.java:687)
+--	at sqlancer.common.query.SQLQueryAdapter.internalExecute(SQLQueryAdapter.java:141)
+--	... 15 more
+---- Time: 2026/12/10 13:41:35
+-- Database: database53
+-- Database version: 26.10.0
+-- seed value: 1796890246563
+DROP DATABASE IF EXISTS database53;
+CREATE DATABASE database53;
+USE database53;
+CREATE TABLE IF NOT EXISTS t0(c0 FLOAT  COMMENT 'asdf'  PRIMARY KEY COLUMN_FORMAT DYNAMIC) ;
+DELETE LOW_PRIORITY IGNORE FROM t0;
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database53';
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database53';
+UPDATE t0 SET c0=0.27894087966886116;
+INSERT INTO t0(c0) VALUES(-1102428770);
+UPDATE t0 SET c0=DEFAULT;
+UPDATE t0 SET c0=DEFAULT WHERE (COALESCE("", t0.c0, NULL, 0.13541499338338991)) NOT IN (((- (t0.c0))) IN ((t0.c0) IS TRUE));
+REPLACE DELAYED INTO t0(c0) VALUES(1407838641);
+INSERT INTO t0(c0) VALUES(-42063196);
+INSERT INTO t0(c0) VALUES(NULL);
+INSERT HIGH_PRIORITY INTO t0(c0) VALUES(-722317199);
+REPLACE INTO t0(c0) VALUES(0.8481320366332337);
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database53';
+REPLACE INTO t0(c0) VALUES(NULL);
+REPLACE INTO t0(c0) VALUES(0.8375286618860361);
+UPDATE t0 SET c0=687177743 WHERE (CAST(0.3519259531673571 AS SIGNED)) IS NOT TRUE;
+UPDATE t0 SET c0= EXISTS (SELECT 1 wHERE FALSE) WHERE CAST(BIT_COUNT(t0.c0) AS SIGNED);
+UPDATE t0 SET c0=NULL;
+REPLACE INTO t0(c0) VALUES("xmB塖.f");
+REPLACE INTO t0(c0) VALUES('M	');
+INSERT IGNORE INTO t0(c0) VALUES(0.44602140349645547);
+INSERT LOW_PRIORITY IGNORE INTO t0(c0) VALUES(NULL);
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database53';
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database53';
+INSERT LOW_PRIORITY IGNORE INTO t0(c0) VALUES(-7.22317199E8);
+INSERT INTO t0(c0) VALUES(-4.71197766E8);
+UPDATE t0 SET c0=1.99092207E9 WHERE -1886064433;
+REPLACE DELAYED INTO t0(c0) VALUES(0.184242415011595);
+INSERT LOW_PRIORITY IGNORE INTO t0(c0) VALUES("0.6272864631903527");
+ALTER TABLE t0 ROW_FORMAT COMPACT, ALGORITHM INSTANT, RENAME AS t0, STATS_AUTO_RECALC 0, PACK_KEYS DEFAULT, STATS_PERSISTENT DEFAULT;

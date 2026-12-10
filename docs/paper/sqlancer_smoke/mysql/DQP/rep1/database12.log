@@ -1,0 +1,60 @@
+--java.lang.AssertionError: ALTER TABLE t0 ENABLE KEYS, COMPRESSION 'LZ4', STATS_AUTO_RECALC 1, PACK_KEYS 1, FORCE, DELAY_KEY_WRITE 0, STATS_PERSISTENT DEFAULT, RENAME AS t2, ROW_FORMAT REDUNDANT, INSERT_METHOD NO, DROP COLUMN c0, CHECKSUM 0;
+--	at sqlancer.common.query.SQLQueryAdapter.checkException(SQLQueryAdapter.java:171)
+--	at sqlancer.common.query.SQLQueryAdapter.internalExecute(SQLQueryAdapter.java:148)
+--	at sqlancer.common.query.SQLQueryAdapter.execute(SQLQueryAdapter.java:123)
+--	at sqlancer.common.query.SQLQueryAdapter.execute(SQLQueryAdapter.java:103)
+--	at sqlancer.Main$QueryManager.execute(Main.java:381)
+--	at sqlancer.GlobalState.executeStatement(GlobalState.java:108)
+--	at sqlancer.StatementExecutor.executeStatements(StatementExecutor.java:70)
+--	at sqlancer.mysql.MySQLProvider.generateDatabase(MySQLProvider.java:154)
+--	at sqlancer.mysql.MySQLProvider.generateDatabase(MySQLProvider.java:1)
+--	at sqlancer.ProviderAdapter.generateAndTestDatabase(ProviderAdapter.java:52)
+--	at sqlancer.Main$DBMSExecutor.run(Main.java:483)
+--	at sqlancer.Main$2.run(Main.java:747)
+--	at sqlancer.Main$2.runThread(Main.java:729)
+--	at sqlancer.Main$2.run(Main.java:720)
+--	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1136)
+--	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:635)
+--	at java.base/java.lang.Thread.run(Thread.java:840)
+--Caused by: java.sql.SQLException: Compression failed with the following error : Punch hole not supported by the filesystem or the tablespace page size is not large enough.
+--	at com.mysql.cj.jdbc.exceptions.SQLError.createSQLException(SQLError.java:121)
+--	at com.mysql.cj.jdbc.exceptions.SQLExceptionsMapping.translateException(SQLExceptionsMapping.java:114)
+--	at com.mysql.cj.jdbc.StatementImpl.executeInternal(StatementImpl.java:839)
+--	at com.mysql.cj.jdbc.StatementImpl.execute(StatementImpl.java:687)
+--	at sqlancer.common.query.SQLQueryAdapter.internalExecute(SQLQueryAdapter.java:141)
+--	... 15 more
+---- Time: 2026/12/10 14:51:19
+-- Database: database12
+-- Database version: 26.10.0
+-- seed value: 1796890568663
+DROP DATABASE IF EXISTS database12;
+CREATE DATABASE database12;
+USE database12;
+CREATE TABLE IF NOT EXISTS t0(c0 MEDIUMTEXT  COMMENT 'asdf'  STORAGE DISK COLUMN_FORMAT DYNAMIC NULL, c1 FLOAT UNSIGNED  UNIQUE KEY , c2 DECIMAL UNSIGNED ) ;
+INSERT LOW_PRIORITY IGNORE INTO t0(c0, c2) VALUES(-1.588950612E9, NULL);
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database12';
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database12';
+INSERT HIGH_PRIORITY INTO t0(c2, c0, c1) VALUES(802114215, NULL, 'A⸢\r	xl'), (-943803433, 0.20926396550866588, ""), (-1584608875, NULL, NULL);
+REPLACE INTO t0(c1) VALUES(NULL), (-80193019), ("");
+REPLACE DELAYED INTO t0(c1, c0, c2) VALUES(557494641, -6.71637868E8, 9.85566642E8);
+ANALYZE  TABLE t0 DROP HISTOGRAM ON c0;
+TRUNCATE TABLE t0;
+INSERT IGNORE INTO t0(c1, c2) VALUES('1125007969', NULL);
+SET GLOBAL unique_checks = ON;
+INSERT DELAYED INTO t0(c2, c1) VALUES(NULL, NULL), (NULL, 0.3214211605106283), (802825112, 1931490876);
+SET GLOBAL query_prealloc_size = 1910810427299773035;
+REPLACE DELAYED INTO t0(c1, c0, c2) VALUES(-986308838, -1.78601127E9, 0.8949416703802672);
+REPLACE INTO t0(c2, c1, c0) VALUES(-845344950, "9}", 977645452);
+INSERT LOW_PRIORITY IGNORE INTO t0(c2, c0, c1) VALUES(133768682, 0.3162867806476154, 0.7524199692222164);
+REPLACE LOW_PRIORITY INTO t0(c2, c1, c0) VALUES(NULL, 0.10490232232951302, 733698757);
+CREATE INDEX i0 USING HASH ON t0(c2, c0(4), c1) ALGORITHM= INPLACE;
+UPDATE t0 SET c2=(1399525315) <= (-1330087996);
+DELETE QUICK IGNORE FROM t0 WHERE ('wq<{Y]醣') != (CAST((CASE -126931871 WHEN t0.c2 THEN 1399211276 ELSE 0.18269101668743148 END) AS SIGNED));
+INSERT LOW_PRIORITY INTO t0(c2, c0) VALUES(-1.002623454E9, 'kOG*');
+INSERT INTO t0(c1, c2) VALUES(0.8662971363007472, NULL);
+DELETE FROM t0 WHERE IF(('1473698688') NOT IN ("1207941222", t0.c0, '{S'),  EXISTS (SELECT 1 wHERE FALSE), (- (-1265028715)));
+INSERT DELAYED IGNORE INTO t0(c2) VALUES(NULL);
+UPDATE t0 SET c0='';
+ALTER TABLE t0 INSERT_METHOD LAST;
+REPLACE INTO t0(c2) VALUES(0.8245946155479186), (NULL), (NULL), (-108728668), (0.7616216045029045);
+INSERT DELAYED INTO t0(c2, c1, c0) VALUES(NULL, 0.5218077798310113, 0.47774229224397324);

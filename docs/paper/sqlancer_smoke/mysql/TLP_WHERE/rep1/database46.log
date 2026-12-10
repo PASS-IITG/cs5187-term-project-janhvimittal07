@@ -1,0 +1,82 @@
+--java.lang.AssertionError: ALTER TABLE t2 ALGORITHM COPY, DELAY_KEY_WRITE 1, ENABLE KEYS, RENAME t0, STATS_PERSISTENT 0, ROW_FORMAT REDUNDANT, CHECKSUM 1, COMPRESSION 'LZ4', INSERT_METHOD NO, STATS_AUTO_RECALC DEFAULT;
+--	at sqlancer.common.query.SQLQueryAdapter.checkException(SQLQueryAdapter.java:171)
+--	at sqlancer.common.query.SQLQueryAdapter.internalExecute(SQLQueryAdapter.java:148)
+--	at sqlancer.common.query.SQLQueryAdapter.execute(SQLQueryAdapter.java:123)
+--	at sqlancer.common.query.SQLQueryAdapter.execute(SQLQueryAdapter.java:103)
+--	at sqlancer.Main$QueryManager.execute(Main.java:381)
+--	at sqlancer.GlobalState.executeStatement(GlobalState.java:108)
+--	at sqlancer.StatementExecutor.executeStatements(StatementExecutor.java:70)
+--	at sqlancer.mysql.MySQLProvider.generateDatabase(MySQLProvider.java:154)
+--	at sqlancer.mysql.MySQLProvider.generateDatabase(MySQLProvider.java:1)
+--	at sqlancer.ProviderAdapter.generateAndTestDatabase(ProviderAdapter.java:52)
+--	at sqlancer.Main$DBMSExecutor.run(Main.java:483)
+--	at sqlancer.Main$2.run(Main.java:747)
+--	at sqlancer.Main$2.runThread(Main.java:729)
+--	at sqlancer.Main$2.run(Main.java:720)
+--	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1136)
+--	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:635)
+--	at java.base/java.lang.Thread.run(Thread.java:840)
+--Caused by: java.sql.SQLException: Compression failed with the following error : Punch hole not supported by the filesystem or the tablespace page size is not large enough.
+--	at com.mysql.cj.jdbc.exceptions.SQLError.createSQLException(SQLError.java:121)
+--	at com.mysql.cj.jdbc.exceptions.SQLExceptionsMapping.translateException(SQLExceptionsMapping.java:114)
+--	at com.mysql.cj.jdbc.StatementImpl.executeInternal(StatementImpl.java:839)
+--	at com.mysql.cj.jdbc.StatementImpl.execute(StatementImpl.java:687)
+--	at sqlancer.common.query.SQLQueryAdapter.internalExecute(SQLQueryAdapter.java:141)
+--	... 15 more
+---- Time: 2026/12/10 13:41:30
+-- Database: database46
+-- Database version: 26.10.0
+-- seed value: 1796890246556
+DROP DATABASE IF EXISTS database46;
+CREATE DATABASE database46;
+USE database46;
+CREATE TABLE t0(c0 DOUBLE  UNIQUE KEY STORAGE DISK ) ;
+INSERT DELAYED IGNORE INTO t0(c0) VALUES(0.22132093215576265);
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database46';
+REPLACE LOW_PRIORITY INTO t0(c0) VALUES(NULL), (-1307593935), (0.3353810663156399);
+REPLACE LOW_PRIORITY INTO t0(c0) VALUES(NULL);
+DELETE QUICK FROM t0;
+SET GLOBAL max_sort_length = 2870689;
+DELETE LOW_PRIORITY QUICK FROM t0;
+REPLACE INTO t0(c0) VALUES(-852613557);
+INSERT INTO t0(c0) VALUES(NULL);
+REPLACE INTO t0(c0) VALUES('');
+INSERT DELAYED IGNORE INTO t0(c0) VALUES(NULL);
+UPDATE t0 SET c0=208523513 WHERE t0.c0;
+DELETE QUICK IGNORE FROM t0 WHERE (((NOT (0.7272910336935007))) <= ((208523513) AND (NULL))) && (BIT_COUNT(t0.c0));
+REPLACE DELAYED INTO t0(c0) VALUES(0.0016136116188014693), (1802894825), ("1545712326");
+DROP INDEX c0 ON t0 ALGORITHM=COPY;
+REPLACE DELAYED INTO t0(c0) VALUES(NULL);
+REPLACE LOW_PRIORITY INTO t0(c0) VALUES(0.7666679399389719);
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database46';
+SET SESSION max_sp_recursion_depth = 96;
+REPLACE INTO t0(c0) VALUES('-1307593935');
+REPLACE LOW_PRIORITY INTO t0(c0) VALUES("0.3353810663156399");
+REPLACE DELAYED INTO t0(c0) VALUES("-852613557");
+INSERT LOW_PRIORITY INTO t0(c0) VALUES(NULL);
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database46';
+CHECKSUM TABLE t0 QUICK;
+DELETE LOW_PRIORITY QUICK FROM t0 WHERE CAST(((t0.c0) IS TRUE) && (0.6967517670494953) AS SIGNED);
+REPLACE LOW_PRIORITY INTO t0(c0) VALUES(0.5312423878394917), (NULL), (0.32745089216044876);
+UPDATE t0 SET c0=(! (((-638817785) NOT IN (t0.c0, t0.c0)) IS FALSE)) WHERE (CAST( EXISTS (SELECT 1 wHERE FALSE) AS SIGNED)) IS TRUE;
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database46';
+ALTER TABLE t0 COMPRESSION 'NONE', FORCE, ROW_FORMAT DEFAULT, CHECKSUM 0, ALGORITHM DEFAULT, STATS_AUTO_RECALC DEFAULT, RENAME AS t2, PACK_KEYS 1, INSERT_METHOD NO, STATS_PERSISTENT 1, DELAY_KEY_WRITE 1, ENABLE KEYS;
+REPLACE INTO t2(c0) VALUES(1809835546);
+SET SESSION max_sp_recursion_depth = 201;
+REPLACE DELAYED INTO t2(c0) VALUES("^{");
+INSERT HIGH_PRIORITY IGNORE INTO t2(c0) VALUES(NULL);
+ALTER TABLE t2 PACK_KEYS DEFAULT;
+UPDATE t2 SET c0=NULL;
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database46';
+CREATE INDEX i0 USING BTREE ON t2(c0 ASC) INVISIBLE ALGORITHM DEFAULT;
+TRUNCATE TABLE t2;
+DELETE IGNORE FROM t2 WHERE BIT_COUNT( EXISTS (SELECT 1));
+INSERT DELAYED IGNORE INTO t2(c0) VALUES('0.7666679399389719');
+REPLACE DELAYED INTO t2(c0) VALUES(1.545712326E9);
+INSERT LOW_PRIORITY IGNORE INTO t2(c0) VALUES("Fw*	ꯕg%_5");
+UPDATE t2 SET c0=608456374 WHERE (+ ( EXISTS (SELECT 1 wHERE FALSE)));
+UPDATE t2 SET c0="";
+INSERT LOW_PRIORITY IGNORE INTO t2(c0) VALUES(845768148);
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database46';
+ALTER TABLE t2 CHECKSUM 1, COMPRESSION 'LZ4', STATS_AUTO_RECALC 1, ALGORITHM INSTANT, DELAY_KEY_WRITE 1, DISABLE KEYS;
+ALTER TABLE t2 DELAY_KEY_WRITE 0, COMPRESSION 'LZ4', DISABLE KEYS, INSERT_METHOD NO, FORCE, ROW_FORMAT COMPRESSED;

@@ -1,0 +1,50 @@
+--java.lang.AssertionError: ALTER TABLE t0 COMPRESSION 'LZ4', ROW_FORMAT DEFAULT, INSERT_METHOD NO, PACK_KEYS DEFAULT, STATS_AUTO_RECALC 1, STATS_PERSISTENT 0;
+--	at sqlancer.common.query.SQLQueryAdapter.checkException(SQLQueryAdapter.java:171)
+--	at sqlancer.common.query.SQLQueryAdapter.internalExecute(SQLQueryAdapter.java:148)
+--	at sqlancer.common.query.SQLQueryAdapter.execute(SQLQueryAdapter.java:123)
+--	at sqlancer.common.query.SQLQueryAdapter.execute(SQLQueryAdapter.java:103)
+--	at sqlancer.Main$QueryManager.execute(Main.java:381)
+--	at sqlancer.GlobalState.executeStatement(GlobalState.java:108)
+--	at sqlancer.StatementExecutor.executeStatements(StatementExecutor.java:70)
+--	at sqlancer.mysql.MySQLProvider.generateDatabase(MySQLProvider.java:154)
+--	at sqlancer.mysql.MySQLProvider.generateDatabase(MySQLProvider.java:1)
+--	at sqlancer.ProviderAdapter.generateAndTestDatabase(ProviderAdapter.java:52)
+--	at sqlancer.Main$DBMSExecutor.run(Main.java:483)
+--	at sqlancer.Main$2.run(Main.java:747)
+--	at sqlancer.Main$2.runThread(Main.java:729)
+--	at sqlancer.Main$2.run(Main.java:720)
+--	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1136)
+--	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:635)
+--	at java.base/java.lang.Thread.run(Thread.java:840)
+--Caused by: java.sql.SQLException: Compression failed with the following error : Punch hole not supported by the filesystem or the tablespace page size is not large enough.
+--	at com.mysql.cj.jdbc.exceptions.SQLError.createSQLException(SQLError.java:121)
+--	at com.mysql.cj.jdbc.exceptions.SQLExceptionsMapping.translateException(SQLExceptionsMapping.java:114)
+--	at com.mysql.cj.jdbc.StatementImpl.executeInternal(StatementImpl.java:839)
+--	at com.mysql.cj.jdbc.StatementImpl.execute(StatementImpl.java:687)
+--	at sqlancer.common.query.SQLQueryAdapter.internalExecute(SQLQueryAdapter.java:141)
+--	... 15 more
+---- Time: 2026/12/10 13:41:01
+-- Database: database5
+-- Database version: 26.10.0
+-- seed value: 1796890246515
+DROP DATABASE IF EXISTS database5;
+CREATE DATABASE database5;
+USE database5;
+CREATE TABLE IF NOT EXISTS t0(c0 FLOAT UNSIGNED  NULL) ;
+DELETE LOW_PRIORITY QUICK IGNORE FROM t0;
+DELETE LOW_PRIORITY IGNORE FROM t0;
+ALTER TABLE t0 FORCE, ALGORITHM INPLACE, ROW_FORMAT COMPRESSED, CHECKSUM 1, COMPRESSION 'NONE';
+ALTER TABLE t0 ;
+CHECK TABLE t0 EXTENDED FAST QUICK FOR UPGRADE;
+UPDATE t0 SET c0= EXISTS (SELECT 1) WHERE NULL;
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database5';
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database5';
+DELETE QUICK FROM t0;
+DELETE LOW_PRIORITY FROM t0;
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database5';
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database5';
+DELETE QUICK FROM t0 WHERE (+ ((0.3246822340173302) < (0.8101484672594791)));
+TRUNCATE TABLE t0;
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database5';
+ALTER TABLE t0 STATS_PERSISTENT DEFAULT, ROW_FORMAT DYNAMIC, CHECKSUM 0, FORCE, DELAY_KEY_WRITE 0, STATS_AUTO_RECALC 0, INSERT_METHOD FIRST, RENAME TO t0, COMPRESSION 'NONE', ALGORITHM INSTANT, PACK_KEYS 0, DISABLE KEYS;
+ALTER TABLE t0 FORCE, STATS_PERSISTENT 0, DISABLE KEYS, COMPRESSION 'LZ4';

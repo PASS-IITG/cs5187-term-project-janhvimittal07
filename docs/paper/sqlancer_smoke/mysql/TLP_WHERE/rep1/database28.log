@@ -1,0 +1,47 @@
+--java.lang.AssertionError: ALTER TABLE t0 CHECKSUM 0, STATS_PERSISTENT 1, ROW_FORMAT COMPACT, FORCE, RENAME t0, ALGORITHM COPY, INSERT_METHOD NO, STATS_AUTO_RECALC DEFAULT, COMPRESSION 'LZ4';
+--	at sqlancer.common.query.SQLQueryAdapter.checkException(SQLQueryAdapter.java:171)
+--	at sqlancer.common.query.SQLQueryAdapter.internalExecute(SQLQueryAdapter.java:148)
+--	at sqlancer.common.query.SQLQueryAdapter.execute(SQLQueryAdapter.java:123)
+--	at sqlancer.common.query.SQLQueryAdapter.execute(SQLQueryAdapter.java:103)
+--	at sqlancer.Main$QueryManager.execute(Main.java:381)
+--	at sqlancer.GlobalState.executeStatement(GlobalState.java:108)
+--	at sqlancer.StatementExecutor.executeStatements(StatementExecutor.java:70)
+--	at sqlancer.mysql.MySQLProvider.generateDatabase(MySQLProvider.java:154)
+--	at sqlancer.mysql.MySQLProvider.generateDatabase(MySQLProvider.java:1)
+--	at sqlancer.ProviderAdapter.generateAndTestDatabase(ProviderAdapter.java:52)
+--	at sqlancer.Main$DBMSExecutor.run(Main.java:483)
+--	at sqlancer.Main$2.run(Main.java:747)
+--	at sqlancer.Main$2.runThread(Main.java:729)
+--	at sqlancer.Main$2.run(Main.java:720)
+--	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1136)
+--	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:635)
+--	at java.base/java.lang.Thread.run(Thread.java:840)
+--Caused by: java.sql.SQLException: Compression failed with the following error : Punch hole not supported by the filesystem or the tablespace page size is not large enough.
+--	at com.mysql.cj.jdbc.exceptions.SQLError.createSQLException(SQLError.java:121)
+--	at com.mysql.cj.jdbc.exceptions.SQLExceptionsMapping.translateException(SQLExceptionsMapping.java:114)
+--	at com.mysql.cj.jdbc.StatementImpl.executeInternal(StatementImpl.java:839)
+--	at com.mysql.cj.jdbc.StatementImpl.execute(StatementImpl.java:687)
+--	at sqlancer.common.query.SQLQueryAdapter.internalExecute(SQLQueryAdapter.java:141)
+--	... 15 more
+---- Time: 2026/12/10 13:41:19
+-- Database: database28
+-- Database version: 26.10.0
+-- seed value: 1796890246538
+DROP DATABASE IF EXISTS database28;
+CREATE DATABASE database28;
+USE database28;
+CREATE TABLE t0(c0 BIGINT  UNIQUE COLUMN_FORMAT DEFAULT COMMENT 'asdf' ) ;
+CREATE UNIQUE INDEX i0 ON t0(c0) ALGORITHM= INPLACE;
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database28';
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database28';
+UPDATE t0 SET c0='';
+UPDATE t0 SET c0=((COALESCE(0.06187899230810101, t0.c0, -910281095, t0.c0, t0.c0, 1048399288)) IS FALSE) IS FALSE;
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database28';
+UPDATE t0 SET c0=t0.c0 WHERE (CASE (IF(t0.c0, t0.c0, "")) NOT IN (9.85838117E8) WHEN (t0.c0) AND ( EXISTS (SELECT 1)) THEN (('!fI') || (t0.c0)) XOR ('ddD') ELSE 0.6985183020050366 END);
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database28';
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database28';
+UPDATE t0 SET c0=DEFAULT WHERE (((t0.c0) NOT IN (0.3527874389347532, t0.c0)) NOT IN ( EXISTS (SELECT 1 wHERE FALSE))) IN ('0.7381870273037495');
+CREATE INDEX i1 USING HASH ON t0(c0) VISIBLE;
+CHECK TABLE t0 MEDIUM CHANGED EXTENDED FOR UPGRADE QUICK FAST;
+UPDATE t0 SET c0='649541094';
+REPLACE INTO t0(c0) VALUES(NULL);

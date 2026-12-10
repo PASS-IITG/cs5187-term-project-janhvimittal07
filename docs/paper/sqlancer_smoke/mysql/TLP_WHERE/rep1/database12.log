@@ -1,0 +1,75 @@
+--java.lang.AssertionError: ALTER TABLE t0 STATS_AUTO_RECALC DEFAULT, ALGORITHM COPY, STATS_PERSISTENT 0, COMPRESSION 'LZ4', DISABLE KEYS, DELAY_KEY_WRITE 0, INSERT_METHOD LAST;
+--	at sqlancer.common.query.SQLQueryAdapter.checkException(SQLQueryAdapter.java:171)
+--	at sqlancer.common.query.SQLQueryAdapter.internalExecute(SQLQueryAdapter.java:148)
+--	at sqlancer.common.query.SQLQueryAdapter.execute(SQLQueryAdapter.java:123)
+--	at sqlancer.common.query.SQLQueryAdapter.execute(SQLQueryAdapter.java:103)
+--	at sqlancer.Main$QueryManager.execute(Main.java:381)
+--	at sqlancer.GlobalState.executeStatement(GlobalState.java:108)
+--	at sqlancer.StatementExecutor.executeStatements(StatementExecutor.java:70)
+--	at sqlancer.mysql.MySQLProvider.generateDatabase(MySQLProvider.java:154)
+--	at sqlancer.mysql.MySQLProvider.generateDatabase(MySQLProvider.java:1)
+--	at sqlancer.ProviderAdapter.generateAndTestDatabase(ProviderAdapter.java:52)
+--	at sqlancer.Main$DBMSExecutor.run(Main.java:483)
+--	at sqlancer.Main$2.run(Main.java:747)
+--	at sqlancer.Main$2.runThread(Main.java:729)
+--	at sqlancer.Main$2.run(Main.java:720)
+--	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1136)
+--	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:635)
+--	at java.base/java.lang.Thread.run(Thread.java:840)
+--Caused by: java.sql.SQLException: Compression failed with the following error : Punch hole not supported by the filesystem or the tablespace page size is not large enough.
+--	at com.mysql.cj.jdbc.exceptions.SQLError.createSQLException(SQLError.java:121)
+--	at com.mysql.cj.jdbc.exceptions.SQLExceptionsMapping.translateException(SQLExceptionsMapping.java:114)
+--	at com.mysql.cj.jdbc.StatementImpl.executeInternal(StatementImpl.java:839)
+--	at com.mysql.cj.jdbc.StatementImpl.execute(StatementImpl.java:687)
+--	at sqlancer.common.query.SQLQueryAdapter.internalExecute(SQLQueryAdapter.java:141)
+--	... 15 more
+---- Time: 2026/12/10 13:41:06
+-- Database: database12
+-- Database version: 26.10.0
+-- seed value: 1796890246522
+DROP DATABASE IF EXISTS database12;
+CREATE DATABASE database12;
+USE database12;
+CREATE TABLE IF NOT EXISTS t0(c0 FLOAT   COMMENT 'asdf'  COLUMN_FORMAT DEFAULT  STORAGE MEMORY) ;
+REPLACE LOW_PRIORITY INTO t0(c0) VALUES(NULL);
+UPDATE t0 SET c0=(t0.c0) IS TRUE;
+UPDATE t0 SET c0=0.6853917100575282;
+INSERT INTO t0(c0) VALUES(NULL);
+DELETE LOW_PRIORITY QUICK IGNORE FROM t0;
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database12';
+ALTER TABLE t0 ALGORITHM COPY, INSERT_METHOD FIRST, ROW_FORMAT DYNAMIC, DELAY_KEY_WRITE 1, STATS_PERSISTENT DEFAULT, CHECKSUM 1, RENAME AS t0, ENABLE KEYS, STATS_AUTO_RECALC DEFAULT, PACK_KEYS DEFAULT;
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database12';
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database12';
+UPDATE t0 SET c0="";
+REPLACE LOW_PRIORITY INTO t0(c0) VALUES(0.4444508799931466);
+INSERT IGNORE INTO t0(c0) VALUES("^u");
+UPDATE t0 SET c0="0.01997706035328506" WHERE NULL;
+REPLACE INTO t0(c0) VALUES(0.7724768012686165);
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database12';
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database12';
+UPDATE t0 SET c0=1020777161 WHERE "1551662912";
+REPLACE INTO t0(c0) VALUES(-1017912763);
+DELETE IGNORE FROM t0;
+CHECKSUM TABLE t0 EXTENDED;
+REPLACE INTO t0(c0) VALUES(NULL), (1081838297), (3.35015961E8);
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database12';
+ANALYZE  TABLE t0;
+REPLACE INTO t0(c0) VALUES(NULL), (NULL), (-2.67501355E8);
+UPDATE t0 SET c0='1907290823';
+REPLACE INTO t0(c0) VALUES("	VcO~+]?c");
+INSERT INTO t0(c0) VALUES('XE');
+REPLACE INTO t0(c0) VALUES(481787525);
+DELETE LOW_PRIORITY IGNORE FROM t0;
+REPLACE DELAYED INTO t0(c0) VALUES(-1369885531);
+REPLACE LOW_PRIORITY INTO t0(c0) VALUES("!R|T/xW0");
+INSERT IGNORE INTO t0(c0) VALUES(-1199207840);
+INSERT IGNORE INTO t0(c0) VALUES(0.1755369197177793);
+UPDATE t0 SET c0=0.2377977740105236;
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database12';
+DELETE IGNORE FROM t0 WHERE (t0.c0) <= (IF("", "XRG섭<", t0.c0));
+INSERT INTO t0(c0) VALUES('-1122012051');
+REPLACE LOW_PRIORITY INTO t0(c0) VALUES("");
+REPLACE LOW_PRIORITY INTO t0(c0) VALUES(0.9673716043233697);
+REPLACE DELAYED INTO t0(c0) VALUES(NULL);
+INSERT DELAYED INTO t0(c0) VALUES(2.24408174E8);
+INSERT INTO t0(c0) VALUES(NULL);

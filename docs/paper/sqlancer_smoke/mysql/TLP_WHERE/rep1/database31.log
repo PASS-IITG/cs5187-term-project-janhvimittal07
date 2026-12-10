@@ -1,0 +1,46 @@
+--java.lang.AssertionError: ALTER TABLE t2 COMPRESSION 'ZLIB', STATS_PERSISTENT 1, FORCE, INSERT_METHOD FIRST, PACK_KEYS 0;
+--	at sqlancer.common.query.SQLQueryAdapter.checkException(SQLQueryAdapter.java:171)
+--	at sqlancer.common.query.SQLQueryAdapter.internalExecute(SQLQueryAdapter.java:148)
+--	at sqlancer.common.query.SQLQueryAdapter.execute(SQLQueryAdapter.java:123)
+--	at sqlancer.common.query.SQLQueryAdapter.execute(SQLQueryAdapter.java:103)
+--	at sqlancer.Main$QueryManager.execute(Main.java:381)
+--	at sqlancer.GlobalState.executeStatement(GlobalState.java:108)
+--	at sqlancer.StatementExecutor.executeStatements(StatementExecutor.java:70)
+--	at sqlancer.mysql.MySQLProvider.generateDatabase(MySQLProvider.java:154)
+--	at sqlancer.mysql.MySQLProvider.generateDatabase(MySQLProvider.java:1)
+--	at sqlancer.ProviderAdapter.generateAndTestDatabase(ProviderAdapter.java:52)
+--	at sqlancer.Main$DBMSExecutor.run(Main.java:483)
+--	at sqlancer.Main$2.run(Main.java:747)
+--	at sqlancer.Main$2.runThread(Main.java:729)
+--	at sqlancer.Main$2.run(Main.java:720)
+--	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1136)
+--	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:635)
+--	at java.base/java.lang.Thread.run(Thread.java:840)
+--Caused by: java.sql.SQLException: Compression failed with the following error : Punch hole not supported by the filesystem or the tablespace page size is not large enough.
+--	at com.mysql.cj.jdbc.exceptions.SQLError.createSQLException(SQLError.java:121)
+--	at com.mysql.cj.jdbc.exceptions.SQLExceptionsMapping.translateException(SQLExceptionsMapping.java:114)
+--	at com.mysql.cj.jdbc.StatementImpl.executeInternal(StatementImpl.java:839)
+--	at com.mysql.cj.jdbc.StatementImpl.execute(StatementImpl.java:687)
+--	at sqlancer.common.query.SQLQueryAdapter.internalExecute(SQLQueryAdapter.java:141)
+--	... 15 more
+---- Time: 2026/12/10 13:41:22
+-- Database: database31
+-- Database version: 26.10.0
+-- seed value: 1796890246541
+DROP DATABASE IF EXISTS database31;
+CREATE DATABASE database31;
+USE database31;
+CREATE TABLE IF NOT EXISTS t0(c0 DECIMAL ) ;
+SET GLOBAL sql_log_off = OFF;
+UPDATE t0 SET c0=DEFAULT;
+INSERT DELAYED IGNORE INTO t0(c0) VALUES(1389472647);
+SET SESSION myisam_sort_buffer_size = 4725312843936571644;
+SET SESSION range_alloc_block_size = 8294235166100480340;
+CREATE INDEX i0 ON t0((t0.c0)) ALGORITHM= COPY;
+CREATE INDEX i0 USING HASH ON t0(c0 DESC) VISIBLE;
+CREATE INDEX i0 ON t0(c0 DESC);
+ALTER TABLE t0 STATS_AUTO_RECALC 0, ALGORITHM INSTANT, PACK_KEYS 0, STATS_PERSISTENT 1;
+ALTER TABLE t0 ALGORITHM COPY, RENAME TO t2, STATS_AUTO_RECALC 0, ENABLE KEYS, STATS_PERSISTENT 0, INSERT_METHOD LAST;
+SET GLOBAL optimizer_prune_level = 0;
+DELETE LOW_PRIORITY FROM t2;
+UPDATE t2 SET c0=NULL WHERE  EXISTS (SELECT 1);

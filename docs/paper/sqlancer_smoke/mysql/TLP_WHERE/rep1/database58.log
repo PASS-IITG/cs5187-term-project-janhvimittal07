@@ -1,0 +1,55 @@
+--java.lang.AssertionError: ALTER TABLE t0 ALGORITHM DEFAULT, CHECKSUM 1, COMPRESSION 'LZ4', RENAME t0, ROW_FORMAT COMPACT, DELAY_KEY_WRITE 1;
+--	at sqlancer.common.query.SQLQueryAdapter.checkException(SQLQueryAdapter.java:171)
+--	at sqlancer.common.query.SQLQueryAdapter.internalExecute(SQLQueryAdapter.java:148)
+--	at sqlancer.common.query.SQLQueryAdapter.execute(SQLQueryAdapter.java:123)
+--	at sqlancer.common.query.SQLQueryAdapter.execute(SQLQueryAdapter.java:103)
+--	at sqlancer.Main$QueryManager.execute(Main.java:381)
+--	at sqlancer.GlobalState.executeStatement(GlobalState.java:108)
+--	at sqlancer.StatementExecutor.executeStatements(StatementExecutor.java:70)
+--	at sqlancer.mysql.MySQLProvider.generateDatabase(MySQLProvider.java:154)
+--	at sqlancer.mysql.MySQLProvider.generateDatabase(MySQLProvider.java:1)
+--	at sqlancer.ProviderAdapter.generateAndTestDatabase(ProviderAdapter.java:52)
+--	at sqlancer.Main$DBMSExecutor.run(Main.java:483)
+--	at sqlancer.Main$2.run(Main.java:747)
+--	at sqlancer.Main$2.runThread(Main.java:729)
+--	at sqlancer.Main$2.run(Main.java:720)
+--	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1136)
+--	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:635)
+--	at java.base/java.lang.Thread.run(Thread.java:840)
+--Caused by: java.sql.SQLException: Compression failed with the following error : Punch hole not supported by the filesystem or the tablespace page size is not large enough.
+--	at com.mysql.cj.jdbc.exceptions.SQLError.createSQLException(SQLError.java:121)
+--	at com.mysql.cj.jdbc.exceptions.SQLExceptionsMapping.translateException(SQLExceptionsMapping.java:114)
+--	at com.mysql.cj.jdbc.StatementImpl.executeInternal(StatementImpl.java:839)
+--	at com.mysql.cj.jdbc.StatementImpl.execute(StatementImpl.java:687)
+--	at sqlancer.common.query.SQLQueryAdapter.internalExecute(SQLQueryAdapter.java:141)
+--	... 15 more
+---- Time: 2026/12/10 13:41:38
+-- Database: database58
+-- Database version: 26.10.0
+-- seed value: 1796890246568
+DROP DATABASE IF EXISTS database58;
+CREATE DATABASE database58;
+USE database58;
+CREATE TABLE IF NOT EXISTS t0(c0 FLOAT  COLUMN_FORMAT DEFAULT STORAGE MEMORY) ;
+DELETE QUICK IGNORE FROM t0;
+DELETE IGNORE FROM t0 WHERE GREATEST(t0.c0, (t0.c0) IN (t0.c0));
+INSERT LOW_PRIORITY INTO t0(c0) VALUES(-1282048662), (0.5604205281439841), (-2.094104038E9), ('[]'), ("");
+REPLACE LOW_PRIORITY INTO t0(c0) VALUES('');
+REPLACE DELAYED INTO t0(c0) VALUES(-1384685170), (-517994793), (NULL);
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database58';
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database58';
+ALTER TABLE t0 ENABLE KEYS, COMPRESSION 'ZLIB', ALGORITHM INSTANT, FORCE;
+ALTER TABLE t0 DELAY_KEY_WRITE 0, STATS_AUTO_RECALC 0, ALGORITHM INPLACE, PACK_KEYS 0, STATS_PERSISTENT 1, ENABLE KEYS, COMPRESSION 'ZLIB', ROW_FORMAT COMPACT, CHECKSUM 0, INSERT_METHOD FIRST;
+ALTER TABLE t0 DELAY_KEY_WRITE 1, FORCE, STATS_PERSISTENT DEFAULT;
+DELETE LOW_PRIORITY FROM t0 WHERE (((t0.c0) IS FALSE) IS NOT NULL) IS FALSE;
+UPDATE t0 SET c0=DEFAULT;
+INSERT DELAYED IGNORE INTO t0(c0) VALUES(0.16718535782711397), ('M)(1OZ'), (0.5705560330622818);
+ALTER TABLE t0 RENAME t0, STATS_PERSISTENT DEFAULT, INSERT_METHOD NO, DISABLE KEYS, DELAY_KEY_WRITE 0, ALGORITHM INSTANT, ROW_FORMAT COMPACT;
+ALTER TABLE t0 ;
+SET GLOBAL cte_max_recursion_depth = 1516445800;
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database58';
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database58';
+UPDATE t0 SET c0=DEFAULT;
+INSERT INTO t0(c0) VALUES(NULL);
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database58';
+ALTER TABLE t0 INSERT_METHOD NO, STATS_AUTO_RECALC 1, DELAY_KEY_WRITE 1, RENAME t0, PACK_KEYS 1, COMPRESSION 'LZ4', ROW_FORMAT COMPRESSED, FORCE, DISABLE KEYS, ALGORITHM DEFAULT, CHECKSUM 0, STATS_PERSISTENT 1;

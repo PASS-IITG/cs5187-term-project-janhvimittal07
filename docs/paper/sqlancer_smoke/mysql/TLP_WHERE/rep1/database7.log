@@ -1,0 +1,70 @@
+--java.lang.AssertionError: ALTER TABLE t0 PACK_KEYS 1, INSERT_METHOD FIRST, ENABLE KEYS, RENAME TO t0, STATS_AUTO_RECALC 0, DROP COLUMN c2, COMPRESSION 'LZ4', FORCE;
+--	at sqlancer.common.query.SQLQueryAdapter.checkException(SQLQueryAdapter.java:171)
+--	at sqlancer.common.query.SQLQueryAdapter.internalExecute(SQLQueryAdapter.java:148)
+--	at sqlancer.common.query.SQLQueryAdapter.execute(SQLQueryAdapter.java:123)
+--	at sqlancer.common.query.SQLQueryAdapter.execute(SQLQueryAdapter.java:103)
+--	at sqlancer.Main$QueryManager.execute(Main.java:381)
+--	at sqlancer.GlobalState.executeStatement(GlobalState.java:108)
+--	at sqlancer.StatementExecutor.executeStatements(StatementExecutor.java:70)
+--	at sqlancer.mysql.MySQLProvider.generateDatabase(MySQLProvider.java:154)
+--	at sqlancer.mysql.MySQLProvider.generateDatabase(MySQLProvider.java:1)
+--	at sqlancer.ProviderAdapter.generateAndTestDatabase(ProviderAdapter.java:52)
+--	at sqlancer.Main$DBMSExecutor.run(Main.java:483)
+--	at sqlancer.Main$2.run(Main.java:747)
+--	at sqlancer.Main$2.runThread(Main.java:729)
+--	at sqlancer.Main$2.run(Main.java:720)
+--	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1136)
+--	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:635)
+--	at java.base/java.lang.Thread.run(Thread.java:840)
+--Caused by: java.sql.SQLException: Compression failed with the following error : Punch hole not supported by the filesystem or the tablespace page size is not large enough.
+--	at com.mysql.cj.jdbc.exceptions.SQLError.createSQLException(SQLError.java:121)
+--	at com.mysql.cj.jdbc.exceptions.SQLExceptionsMapping.translateException(SQLExceptionsMapping.java:114)
+--	at com.mysql.cj.jdbc.StatementImpl.executeInternal(StatementImpl.java:839)
+--	at com.mysql.cj.jdbc.StatementImpl.execute(StatementImpl.java:687)
+--	at sqlancer.common.query.SQLQueryAdapter.internalExecute(SQLQueryAdapter.java:141)
+--	... 15 more
+---- Time: 2026/12/10 13:41:02
+-- Database: database7
+-- Database version: 26.10.0
+-- seed value: 1796890246517
+DROP DATABASE IF EXISTS database7;
+CREATE DATABASE database7;
+USE database7;
+CREATE TABLE t0(c0 FLOAT UNSIGNED  COLUMN_FORMAT DYNAMIC , c1 FLOAT  UNIQUE KEY  COMMENT 'asdf'  STORAGE MEMORY, c2 VARCHAR(500)  STORAGE MEMORY NULL COMMENT 'asdf'  COLUMN_FORMAT DEFAULT) ;
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database7';
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database7';
+INSERT HIGH_PRIORITY IGNORE INTO t0(c0, c2) VALUES('\r_םIWV+N*', '(''');
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database7';
+CREATE INDEX i0 USING BTREE ON t0(c2(2) DESC) INVISIBLE;
+CHECKSUM TABLE t0;
+REPLACE DELAYED INTO t0(c0) VALUES(-7.05821219E8);
+REPLACE LOW_PRIORITY INTO t0(c0, c1, c2) VALUES(-705821219, -705821219, NULL);
+INSERT INTO t0(c2) VALUES(NULL);
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database7';
+SET GLOBAL cte_max_recursion_depth = 3342401919;
+UPDATE t0 SET c2=DEFAULT, c0=NULL;
+DELETE FROM t0;
+INSERT IGNORE INTO t0(c1) VALUES('D');
+INSERT INTO t0(c2, c0) VALUES(-168890190, NULL);
+REPLACE INTO t0(c1, c2, c0) VALUES("", NULL, -705821219);
+REPLACE DELAYED INTO t0(c2, c0, c1) VALUES(-1104425103, -1044072675, -168890190);
+REPLACE LOW_PRIORITY INTO t0(c1) VALUES(0.624086423456863);
+ALTER TABLE t0 DISABLE KEYS, DELAY_KEY_WRITE 0, ROW_FORMAT COMPRESSED, COMPRESSION 'ZLIB', CHECKSUM 0;
+ALTER TABLE t0 INSERT_METHOD LAST, DROP c0, STATS_PERSISTENT 1;
+REPLACE LOW_PRIORITY INTO t0(c1, c2) VALUES('YNv)4''뜝y>', '-168890190');
+INSERT IGNORE INTO t0(c1) VALUES(NULL);
+INSERT DELAYED IGNORE INTO t0(c2, c1) VALUES("", -1104425103);
+SET GLOBAL cte_max_recursion_depth = 157189688;
+INSERT DELAYED IGNORE INTO t0(c2) VALUES(-745406061);
+REPLACE DELAYED INTO t0(c2) VALUES(NULL);
+REPLACE INTO t0(c1) VALUES(824815608);
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database7';
+INSERT DELAYED IGNORE INTO t0(c1, c2) VALUES(0.6221570257321942, '0.6221570257321942');
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database7';
+CREATE INDEX i1 ON t0(((((t0.c2) IS NOT FALSE) NOT IN (-1988247047, CAST("-1988247047" AS SIGNED))) IS NOT FALSE), ( EXISTS (SELECT 1 wHERE FALSE)), ( EXISTS (SELECT 1))) INVISIBLE;
+CREATE UNIQUE INDEX i1 USING HASH ON t0(c2(2), c1) VISIBLE ALGORITHM DEFAULT;
+TRUNCATE TABLE t0;
+INSERT INTO t0(c2) VALUES("0.624086423456863");
+REPLACE INTO t0(c2) VALUES(NULL), (-1924269313), ('');
+select TABLE_NAME, ENGINE from information_schema.TABLES where table_schema = 'database7';
+REPLACE INTO t0(c1, c2) VALUES(0, 0.21993876370485332);

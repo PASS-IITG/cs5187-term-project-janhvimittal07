@@ -1,0 +1,43 @@
+--java.lang.AssertionError: ALTER TABLE t0 RENAME AS t0, FORCE, ROW_FORMAT DEFAULT, ALGORITHM COPY, CHECKSUM 1, COMPRESSION 'ZLIB', ENABLE KEYS, INSERT_METHOD NO;
+--	at sqlancer.common.query.SQLQueryAdapter.checkException(SQLQueryAdapter.java:171)
+--	at sqlancer.common.query.SQLQueryAdapter.internalExecute(SQLQueryAdapter.java:148)
+--	at sqlancer.common.query.SQLQueryAdapter.execute(SQLQueryAdapter.java:123)
+--	at sqlancer.common.query.SQLQueryAdapter.execute(SQLQueryAdapter.java:103)
+--	at sqlancer.Main$QueryManager.execute(Main.java:381)
+--	at sqlancer.GlobalState.executeStatement(GlobalState.java:108)
+--	at sqlancer.StatementExecutor.executeStatements(StatementExecutor.java:70)
+--	at sqlancer.mysql.MySQLProvider.generateDatabase(MySQLProvider.java:154)
+--	at sqlancer.mysql.MySQLProvider.generateDatabase(MySQLProvider.java:1)
+--	at sqlancer.ProviderAdapter.generateAndTestDatabase(ProviderAdapter.java:52)
+--	at sqlancer.Main$DBMSExecutor.run(Main.java:483)
+--	at sqlancer.Main$2.run(Main.java:747)
+--	at sqlancer.Main$2.runThread(Main.java:729)
+--	at sqlancer.Main$2.run(Main.java:720)
+--	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1136)
+--	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:635)
+--	at java.base/java.lang.Thread.run(Thread.java:840)
+--Caused by: java.sql.SQLException: Compression failed with the following error : Punch hole not supported by the filesystem or the tablespace page size is not large enough.
+--	at com.mysql.cj.jdbc.exceptions.SQLError.createSQLException(SQLError.java:121)
+--	at com.mysql.cj.jdbc.exceptions.SQLExceptionsMapping.translateException(SQLExceptionsMapping.java:114)
+--	at com.mysql.cj.jdbc.StatementImpl.executeInternal(StatementImpl.java:839)
+--	at com.mysql.cj.jdbc.StatementImpl.execute(StatementImpl.java:687)
+--	at sqlancer.common.query.SQLQueryAdapter.internalExecute(SQLQueryAdapter.java:141)
+--	... 15 more
+---- Time: 2026/12/10 13:49:48
+-- Database: database8
+-- Database version: 26.10.0
+-- seed value: 1796890568659
+DROP DATABASE IF EXISTS database8;
+CREATE DATABASE database8;
+USE database8;
+CREATE TABLE IF NOT EXISTS t0(c0 DECIMAL  COLUMN_FORMAT DEFAULT STORAGE MEMORY UNIQUE KEY COMMENT 'asdf'  NULL, c1 FLOAT UNSIGNED   STORAGE DISK COMMENT 'asdf'  NULL, c2 FLOAT   STORAGE MEMORY COMMENT 'asdf'  UNIQUE) ;
+ALTER TABLE t0 DELAY_KEY_WRITE 1, FORCE, ROW_FORMAT DYNAMIC, CHECKSUM 1, DISABLE KEYS, RENAME t0, DROP c2, ALGORITHM INPLACE, STATS_PERSISTENT DEFAULT, COMPRESSION 'ZLIB', INSERT_METHOD FIRST;
+ALTER TABLE t0 RENAME TO t0;
+INSERT INTO t0(c0, c2) VALUES(0.5618793749026716, 0.5618793749026716);
+INSERT INTO t0(c1, c2, c0) VALUES(0.38488786221043214, 0.2432182979309656, NULL), (2082497202, "", -1752933085), (NULL, "", NULL);
+INSERT HIGH_PRIORITY IGNORE INTO t0(c1, c2) VALUES(NULL, 2082497202);
+REPLACE LOW_PRIORITY INTO t0(c1) VALUES(2.082497202E9);
+REPLACE LOW_PRIORITY INTO t0(c2) VALUES(NULL);
+ALTER TABLE t0 STATS_AUTO_RECALC 1, ALGORITHM INPLACE;
+DROP INDEX c0 ON t0 ALGORITHM=INPLACE;
+SET SESSION max_sort_length = 5642476;
