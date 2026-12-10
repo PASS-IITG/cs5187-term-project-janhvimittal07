@@ -1,5 +1,5 @@
 diff --git a/src/sqlancer/postgres/ast/PostgresFunctionWithUnknownResult.java b/src/sqlancer/postgres/ast/PostgresFunctionWithUnknownResult.java
-index 287f4678..66f7067b 100644
+index 287f4678..fbb679e6 100644
 --- a/src/sqlancer/postgres/ast/PostgresFunctionWithUnknownResult.java
 +++ b/src/sqlancer/postgres/ast/PostgresFunctionWithUnknownResult.java
 @@ -32,7 +32,7 @@ public enum PostgresFunctionWithUnknownResult {
@@ -36,7 +36,7 @@ index 287f4678..66f7067b 100644
      STRPOS("strpos", PostgresDataType.INT, PostgresDataType.TEXT, PostgresDataType.TEXT),
      SUBSTR("substr", PostgresDataType.TEXT, PostgresDataType.TEXT, PostgresDataType.INT, PostgresDataType.INT),
      TO_ASCII("to_ascii", PostgresDataType.TEXT, PostgresDataType.TEXT),
-@@ -89,41 +89,46 @@ public enum PostgresFunctionWithUnknownResult {
+@@ -89,41 +89,44 @@ public enum PostgresFunctionWithUnknownResult {
      // mathematical functions
      // https://www.postgresql.org/docs/13/functions-math.html
      ABS("abs", PostgresDataType.REAL, PostgresDataType.REAL),
@@ -50,11 +50,9 @@ index 287f4678..66f7067b 100644
 +    CBRT("cbrt", PostgresDataType.REAL, PostgresDataType.REAL),
 +    CEILING("ceiling", PostgresDataType.REAL, PostgresDataType.REAL), //
 +    DEGREES("degrees", PostgresDataType.REAL, PostgresDataType.REAL),
-+    EXP("exp", PostgresDataType.REAL, PostgresDataType.REAL),
-+    LN("ln", PostgresDataType.REAL, PostgresDataType.REAL),
++    EXP("exp", PostgresDataType.REAL, PostgresDataType.REAL), LN("ln", PostgresDataType.REAL, PostgresDataType.REAL),
 +    LOG("log", PostgresDataType.REAL, PostgresDataType.REAL),
-+    LOG2("log", PostgresDataType.REAL, PostgresDataType.REAL, PostgresDataType.REAL),
-+    PI("pi", PostgresDataType.REAL),
++    LOG2("log", PostgresDataType.REAL, PostgresDataType.REAL, PostgresDataType.REAL), PI("pi", PostgresDataType.REAL),
 +    POWER("power", PostgresDataType.REAL, PostgresDataType.REAL, PostgresDataType.REAL),
 +    TRUNC("trunc", PostgresDataType.REAL, PostgresDataType.REAL),
 +    TRUNC2("trunc", PostgresDataType.DECIMAL, PostgresDataType.DECIMAL, PostgresDataType.INT),
