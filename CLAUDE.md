@@ -34,6 +34,11 @@ roles are **out of date; don't follow them**. `docs/HUNT_LOOP.md` and `docs/MULT
   `tidb_opt_*`) go in new folders and are used only to find more bugs.
 - Never `pkill -f` / `pgrep -f` with a pattern that also appears in your own command line (it kills your own shell); kill by
   PID or stop the systemd scope.
+- Clean environment (CI rule): every hunt, replay, minimisation and pre-filing check runs on a freshly started server
+  with a fresh data dir, never one left running or shared with another tool (SQLancer, other hunts). Servers keep
+  SET GLOBAL changes (TiDB even across restarts), and a session's 'default' is the global value. 2026-12-10: SQLancer's
+  SET GLOBALs on the shared MySQL server made #122145 look like a default-settings bug; TiDB's hunt server had a
+  foreign collation_connection. Before filing, reproduce on a new server and say so in the report.
 - Hunts: start, stop and check them only with `src/harness/hunts.sh start|stop|status [tidb mysql pg]` (one systemd
   service per engine; jobs in `$FUZZ_WORK/queues/ENGINE.jobs`; finished runs listed in `queues/done.txt`).
 - LLM usage limits are the real budget. LLM calls go to hunts; anything that needs no LLM (re-judging, triage,
