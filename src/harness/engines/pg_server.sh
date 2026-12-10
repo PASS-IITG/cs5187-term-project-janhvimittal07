@@ -45,6 +45,8 @@ case "${1:-}" in
       -c synchronous_commit=off -c full_page_writes=off -c max_connections=20 -c shared_buffers=128MB \
       -c restart_after_crash=on -c autovacuum=off -c log_min_messages=warning -c max_parallel_workers=2 -c temp_file_limit=2GB" ;;
   stop) pg_ctl -D "$DATA" -m fast stop ;;
+  fresh)  # CI rule: a brand-new cluster (no ALTER SYSTEM / leftovers from earlier runs), then init + start
+    pg_ctl -D "$DATA" -m fast stop 2>/dev/null || true; rm -rf "$DATA"; bash "$0" init ;;
   status) pg_ctl -D "$DATA" status ;;
   log) grep -n -E "TRAP|terminated by signal|PANIC" "$PG_HOME/server.log" | tail -20 ;;
   *) sed -n 2,9p "$0"; exit 2 ;;

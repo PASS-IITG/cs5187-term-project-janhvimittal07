@@ -24,6 +24,16 @@ if [ -n "${WAIT_PID:-}" ]; then
   echo "$(date +%F\ %T) waiting for pid $WAIT_PID"
   while kill -0 "$WAIT_PID" 2>/dev/null; do sleep 60; done
 fi
+# CI rule: every hunt starts on a freshly started server with a brand-new data dir (2026-12-10: SQLancer's SET GLOBALs on a
+# shared, week-old MySQL server made a switch-dependent bug look like a default-settings bug).
+fresh_server() {
+  echo "$(date '+%F %T') $run: fresh $SLDF_ENGINE server"
+  case "$SLDF_ENGINE" in
+    tidb)     (cd "$HERE/.." && "$PY" harness/engines/tidb_nightly.py restart > /dev/null) ;;
+    mysql)    bash "$HERE/engines/mysql_server.sh" fresh > /dev/null ;;
+    postgres) bash "$HERE/engines/pg_server.sh" fresh > /dev/null ;;
+  esac
+}
 while IFS= read -r line; do
   [[ -z "$line" || "$line" == \#* ]] && continue
   run=$(sed -E 's/.*--run[ =]([^ ]+).*/\1/' <<<"$line")
@@ -31,6 +41,7 @@ while IFS= read -r line; do
   for attempt in $(seq 1 20); do
     echo "$(date +%F\ %T) start $run (attempt $attempt, account ${ACCTS[$ai]}): $line"
     # shellcheck disable=SC2086
+    fresh_server || { echo "$(date '+%F %T') $run: fresh server failed, skipped"; continue; }
     if [ -n "${INVOCATION_ID:-}" ]; then  # already inside a capped systemd service (hunts.sh): run directly
       (cd "$HERE/.." && "$PY" harness/hunt_loop.py $line)
     else

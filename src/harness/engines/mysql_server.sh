@@ -26,7 +26,7 @@ case "${1:-}" in
     [ -d "$DATA" ] || "$BIN/mysqld" --no-defaults --initialize-insecure --datadir="$DATA" --basedir="$(dirname "$BIN")" \
         --log-error="$MY_HOME/init-$BUILD.log"
     bash "$0" start
-    python3 - "$RUN/mysqld-$BUILD.sock" <<'EOF' 2>/dev/null || echo "create the fuzz user by hand: CREATE USER 'fuzz'@'localhost' IDENTIFIED BY 'fuzz'"
+    "${PY:-$HOME/fuzzwork/.venv/bin/python}" - "$RUN/mysqld-$BUILD.sock" <<'EOF' 2>/dev/null || echo "create the fuzz user by hand: CREATE USER 'fuzz'@'localhost' IDENTIFIED BY 'fuzz'"
 import sys, subprocess
 sql = "CREATE USER IF NOT EXISTS 'fuzz'@'localhost' IDENTIFIED BY 'fuzz'; CREATE USER IF NOT EXISTS 'fuzz'@'127.0.0.1' IDENTIFIED BY 'fuzz'; GRANT ALL ON *.* TO 'fuzz'@'localhost'; GRANT ALL ON *.* TO 'fuzz'@'127.0.0.1';"
 import pymysql
@@ -46,7 +46,10 @@ EOF
         --innodb-flush-log-at-trx-commit=0 --sync-binlog=0 --skip-log-bin > /dev/null 2>&1 &
     for _ in $(seq 1 60); do [ -S "$RUN/mysqld-$BUILD.sock" ] && break; sleep 1; done
     bash "$0" status ;;
-  stop) [ -f "$RUN/mysqld-$BUILD.pid" ] && kill "$(cat "$RUN/mysqld-$BUILD.pid")" || true ;;
+  stop) if [ -f "$RUN/mysqld-$BUILD.pid" ]; then pid=$(cat "$RUN/mysqld-$BUILD.pid"); kill "$pid" 2>/dev/null || true
+          for _ in $(seq 1 60); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done; fi ;;
+  fresh)  # CI rule: a brand-new data dir (no SET GLOBAL left over from earlier runs or other tools), then init + start
+    bash "$0" stop; rm -rf "$DATA" "$RUN/mysqld-$BUILD.sock" "$RUN/mysqld-$BUILD.pid"; bash "$0" init ;;
   status) [ -f "$RUN/mysqld-$BUILD.pid" ] && kill -0 "$(cat "$RUN/mysqld-$BUILD.pid")" && echo "running ($BUILD, port $PORT, pid $(cat "$RUN/mysqld-$BUILD.pid"))" ;;
   log) grep -n -E "Assertion|assert|signal|crash" "$MY_HOME/server-$BUILD.log" | tail -20 ;;
   *) sed -n 2,11p "$0"; exit 2 ;;
