@@ -7,12 +7,15 @@
 # WAIT_PID: wait for this process to exit first (for example a job that uses the same database server).
 # ACCOUNTS: colon-separated Claude config dirs to rotate through on a usage limit ("default" = ~/.claude, the personal login),
 #   e.g. ACCOUNTS=$HOME/.claude-hunt:default. Only when every account has hit its limit in a row does the queue sleep.
+# Normally started through hunts.sh (one systemd service per engine, so `hunts.sh stop` ends everything at once).
+# Finished runs are recorded in $FUZZ_WORK/queues/done.txt and skipped when the queue is started again.
 set -uo pipefail
 : "${FUZZ_WORK:?set FUZZ_WORK}" "${SLDF_ENGINE:?set SLDF_ENGINE}"
 JOBS="$1"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 PY="${PY:-$FUZZ_WORK/.venv/bin/python}"
 SLEEP_ON_LIMIT="${SLEEP_ON_LIMIT:-1800}"
+DONE="$FUZZ_WORK/queues/done.txt"
 IFS=: read -r -a ACCTS <<<"${ACCOUNTS:-${CLAUDE_CONFIG_DIR:-default}}"
 ai=0; limited=0
 use_account() { if [ "${ACCTS[$ai]}" = default ]; then unset CLAUDE_CONFIG_DIR; else export CLAUDE_CONFIG_DIR="${ACCTS[$ai]}"; fi; }
@@ -24,10 +27,15 @@ fi
 while IFS= read -r line; do
   [[ -z "$line" || "$line" == \#* ]] && continue
   run=$(sed -E 's/.*--run[ =]([^ ]+).*/\1/' <<<"$line")
+  grep -qx "$run" "$DONE" 2>/dev/null && continue
   for attempt in $(seq 1 20); do
     echo "$(date +%F\ %T) start $run (attempt $attempt, account ${ACCTS[$ai]}): $line"
     # shellcheck disable=SC2086
-    (cd "$HERE/.." && systemd-run --user --scope --quiet --collect -p MemoryMax="${HUNT_MEM:-6G}" "$PY" harness/hunt_loop.py $line)
+    if [ -n "${INVOCATION_ID:-}" ]; then  # already inside a capped systemd service (hunts.sh): run directly
+      (cd "$HERE/.." && "$PY" harness/hunt_loop.py $line)
+    else
+      (cd "$HERE/.." && systemd-run --user --scope --quiet --collect -p MemoryMax="${HUNT_MEM:-6G}" "$PY" harness/hunt_loop.py $line)
+    fi
     log=$(ls -t "$FUZZ_WORK"/results/*/hunt/"$run"/RUN_LOG.md "$FUZZ_WORK"/results/hunt/"$run"/RUN_LOG.md 2>/dev/null | head -1)
     if tail -n 8 "$log" 2>/dev/null | grep -qiE "hit your .*limit|usage limit|rate limit"; then
       limited=$((limited + 1)); ai=$(( (ai + 1) % ${#ACCTS[@]} )); use_account
@@ -39,6 +47,7 @@ while IFS= read -r line; do
       continue
     fi
     limited=0
+    echo "$run" >> "$DONE"
     echo "$(date +%F\ %T) $run finished"
     break
   done

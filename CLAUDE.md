@@ -34,6 +34,8 @@ roles are **out of date; don't follow them**. `docs/HUNT_LOOP.md` and `docs/MULT
   `tidb_opt_*`) go in new folders and are used only to find more bugs.
 - Never `pkill -f` / `pgrep -f` with a pattern that also appears in your own command line (it kills your own shell); kill by
   PID or stop the systemd scope.
+- Hunts: start, stop and check them only with `src/harness/hunts.sh start|stop|status [tidb mysql pg]` (one systemd
+  service per engine; jobs in `$FUZZ_WORK/queues/ENGINE.jobs`; finished runs listed in `queues/done.txt`).
 - LLM usage limits are the real budget. LLM calls go to hunts; anything that needs no LLM (re-judging, triage,
   replays, ablations from saved generators) runs while the limit is reached. Never run two hunts on one LLM account,
   and never run two jobs that restart or reconfigure the same database server at the same time (TiDB's
