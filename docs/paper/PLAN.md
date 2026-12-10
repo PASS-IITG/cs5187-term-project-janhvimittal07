@@ -85,7 +85,7 @@ in the threats section.
   - writing the Intro, Approach and Evaluation
   - contact with the professor
 - **Niket (built the driver and baselines in the course project):**
-  - SQLancer setup and RQ2 runs on his PC
+  - SQLancer setup, the PostgreSQL 19 patch and smoke tests on his Mac; the final RQ2 runs (one oracle per engine, 3 × 12 h, engines in parallel, each tool alone on the PC) run on Prabhnoor's Linux PC, about 16–19 Dec
   - query logs for the reach replay
   - writing the Implementation section and the RQ2 subsection
 - **Janhvi (built the static hints extractor in the course project, `src/static/`):**
