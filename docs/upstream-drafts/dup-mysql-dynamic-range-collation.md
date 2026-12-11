@@ -1,4 +1,4 @@
-# DRAFT (not filed): join on columns with different collations loses rows when "range checked for each record" uses the index
+# DUPLICATE of #121433 (not filed): join on columns with different collations loses rows when "range checked for each record" uses the index
 
 Found by hunt mysql4d (clusters C13 duplicateweedout, C15 semijoin), 2026-12-11; reduced to a plain join. Verified on a
 freshly initialised MySQL 26.10.0.1 release server, default settings. Dup check: web search found nothing; bugs.mysql.com

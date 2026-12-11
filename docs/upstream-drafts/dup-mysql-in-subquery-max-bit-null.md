@@ -1,4 +1,4 @@
-# DRAFT (not filed): IN subquery over MAX(bit_col) ... GROUP BY returns NULL instead of 0/1 (subquery materialization)
+# RELATED to #122048 (not filed; same BIT-vs-string materialized-IN cause): IN subquery over MAX(bit_col) ... GROUP BY returns NULL instead of 0/1 (subquery materialization)
 
 Found by hunt mysql4d (target `materialization`), 2026-12-11. Verified on a freshly initialised MySQL 26.10.0.1 release
 server (port 3308, new data dir, stock globals). Dup check: bugs.mysql.com search was down; web search found only old,

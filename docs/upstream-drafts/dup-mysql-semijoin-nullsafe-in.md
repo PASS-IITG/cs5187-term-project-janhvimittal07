@@ -1,4 +1,4 @@
-# DRAFT (not filed): IN subquery with a correlated `<=>` on the same column returns a NULL outer row (semijoin FirstMatch)
+# DUPLICATE of #122147 (not filed): IN subquery with a correlated `<=>` on the same column returns a NULL outer row (semijoin FirstMatch)
 
 Found by hunt mysql4d (target `semijoin`, cluster C14), 2026-12-11. Verified on a freshly initialised MySQL 26.10.0.1
 release server, default optimizer_switch. Dup check: web search found only 2008-2011 semijoin bugs (#45174, #45191,
