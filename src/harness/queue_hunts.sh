@@ -64,3 +64,4 @@ while IFS= read -r line; do
   done
 done < "$JOBS"
 echo "$(date +%F\ %T) queue done"
+HUNT_SELF=$([ "$SLDF_ENGINE" = postgres ] && echo pg || echo "$SLDF_ENGINE") bash "$HERE/hunts.sh" inhibit-off-if-idle
