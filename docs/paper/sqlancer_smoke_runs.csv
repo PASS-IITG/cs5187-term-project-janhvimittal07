@@ -1,0 +1,9 @@
+run,engine,oracle,query_count,raw_reports,unique_bugs,known_issue_or_false_positive_status
+smoke_mysql_dqp/rep1,mysql,DQP,70764,14,0,false_positive:apfs_punch_hole_compression=14
+smoke_mysql_tlp/rep1,mysql,TLP_WHERE,489789,100,0,false_positive:apfs_punch_hole_compression=100
+smoke_mysql_tlp_600s/rep1,mysql,TLP_WHERE,346872,100,0,false_positive:apfs_punch_hole_compression=100
+smoke_pg_norec/rep1,postgres,NOREC,234879,0,0,clean
+smoke_pg_qp/rep1,postgres,QUERY_PARTITIONING,416429,2,1,novel_candidate=2
+smoke_pg_qp_nq5000/rep1,postgres,QUERY_PARTITIONING,160701,0,0,clean
+smoke_tidb_dqp/rep1,tidb,DQP,184832,0,0,clean
+smoke_tidb_where/rep1,tidb,WHERE,1097758,4,0,false_positive:zerofill_union_all=4

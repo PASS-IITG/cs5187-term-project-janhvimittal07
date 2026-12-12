@@ -21,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import engines, gen_runner, runner  # noqa: E402
 
 SELECT = re.compile(r"^\s*(\(\s*)*(select|with)\b", re.I)
-DBSTMT = re.compile(r"(drop|create)\s+(database|schema)\b|use\s", re.I)
+DBSTMT = re.compile(r"(drop|create)\s+(database|schema)\b|use\s|\\c\b|discard\b|reset\s+all\b", re.I)
 TIMING = re.compile(r";\s*--\s*\d+ms;?\s*$")             # SQLancer appends "; -- 14ms;" to executed statements
 CARDS = {"tidb": "targeted/rule_cards_tidb", "mysql": "targeted/rule_cards_mysql", "postgres": "postgres/feature_cards"}
 
