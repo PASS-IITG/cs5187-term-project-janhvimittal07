@@ -18,6 +18,7 @@ Examples:
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
 import csv
 import hashlib
 import json
@@ -28,6 +29,7 @@ import shutil
 import subprocess
 import sys
 import time
+from collections import Counter
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -41,6 +43,16 @@ DBSTMT_RE = re.compile(r"(drop|create)\s+(database|schema)\b|use\s", re.I)
 TIMING_RE = re.compile(r";\s*--\s*(\d+)\s*ms;?\s*$")
 CUR_LOG_RE = re.compile(r"^database\d+-cur\.log$")
 BUG_LOG_RE = re.compile(r"^database\d+\.log$")
+EXECUTED_QUERIES_RE = re.compile(r"Executed\s+(\d+)\s+queries\b")
+
+RQ2_CONFIGS: tuple[tuple[str, str], ...] = (
+    ("tidb", "DQP"),
+    ("mysql", "DQP"),
+    ("postgres", "NOREC"),
+)
+RQ2_NUM_QUERIES = 5000
+RQ2_TIMEOUT_SECONDS = 43200
+RQ2_REPS = 3
 
 # Engine configurations matching AGENTS.md and docs/paper/TODAY_2026-12-09.md.
 ENGINES: dict[str, dict] = {
@@ -91,6 +103,7 @@ class BugRecord:
     relation: str
     ours: str
     sql_preview: str
+    false_positive_reason: str = ""
 
 
 def fuzz_work_dir() -> Path:
@@ -215,7 +228,7 @@ def fresh_server(engine: str) -> str:
     (optimizer_switch, buffers, autocommit, ...); on 2026-12-10 that left the shared MySQL server polluted and made a
     switch-dependent hunt bug look like a default-settings bug. Also refuses to run while a hunt queue uses the same server."""
     unit = f"hunt-queue-{'pg' if engine == 'postgres' else engine}"
-    if subprocess.run(["systemctl", "--user", "is-active", "-q", unit]).returncode == 0:
+    if shutil.which("systemctl") and subprocess.run(["systemctl", "--user", "is-active", "-q", unit]).returncode == 0:
         raise SystemExit(f"{unit} is running on the same server; stop it first (src/harness/hunts.sh stop) - tools never share a server")
     if engine == "tidb":
         cmd = [sys.executable, str(HERE / "engines" / "tidb_nightly.py"), "restart"]
@@ -223,14 +236,27 @@ def fresh_server(engine: str) -> str:
         cmd = ["bash", str(HERE / "engines" / "mysql_server.sh"), "fresh"]
     else:
         cmd = ["bash", str(HERE / "engines" / "pg_server.sh"), "fresh"]
-    env = {**os.environ, "SLDF_PG_LISTEN": "127.0.0.1"} if engine == "postgres" else None   # JDBC needs TCP
+    env = None
+    if engine == "postgres":
+        pg_home = Path(os.environ.get("SLDF_PG_HOME", str(fuzz_work_dir() / "pg")))
+        pg_port = str(os.environ.get("SLDF_PG_PORT", str(ENGINES["postgres"]["default_port"])))
+        env = {
+            **os.environ,
+            "SLDF_PG_LISTEN": "127.0.0.1",  # JDBC needs TCP
+            "SLDF_PG_HOME": str(pg_home),
+            "SLDF_PG_PORT": pg_port,
+        }
     r = subprocess.run(cmd, cwd=str(HERE.parent), capture_output=True, text=True, timeout=600, env=env)
     if r.returncode != 0:
         raise SystemExit(f"fresh {engine} server failed: {r.stderr[-500:]}")
     if engine == "postgres":                     # SQLancer's PG provider connects to database "test" first
         pg_home = Path(os.environ.get("SLDF_PG_HOME", str(fuzz_work_dir() / "pg")))
-        subprocess.run([str(pg_home / "inst" / "bin" / "createdb"), "-h", str(pg_home / "run"), "-p",
-                        str(os.environ.get("SLDF_PG_PORT", "5499")), "test"], capture_output=True)
+        pg_port = str(os.environ.get("SLDF_PG_PORT", str(ENGINES["postgres"]["default_port"])))
+        subprocess.run(
+            [str(pg_home / "inst" / "bin" / "createdb"), "-h", str(pg_home / "run"), "-p", pg_port, "test"],
+            capture_output=True,
+            env=env,
+        )
     return " ".join(cmd)
 
 
@@ -274,6 +300,7 @@ def run_single_rep(
         "oracle": oracle,
         "timeout_seconds": timeout_seconds,
         "num_threads": num_threads,
+        "num_queries": num_queries,
         "memory_max": memory_max,
         "command": wrapped_cmd,
         "raw_command": raw_cmd,
@@ -393,11 +420,31 @@ def _classify_error(header: str) -> tuple[str, str]:
         return "crash_or_internal", msg
     if any(k in low for k in ("outofmemoryerror", "sqlexception", "psqlexception")):
         return "unexpected_error", msg
-    if any(k in low for k in ("mismatch", "contents of the query", "content of the query", "different", "inconsistent")):
+    if any(k in low for k in ("mismatch", "contents of the query", "content of the query", "different", "inconsistent", "it misses:")):
         return "wrong_result", msg
     if "exception" in low or "error" in low or "assertionerror" in low:
         return "unexpected_error", msg
     return "unknown", msg
+
+
+def detect_false_positive(engine: str, header: str, full_text: str, err_kind: str) -> str:
+    """Flag known SQLancer environment/dialect false positives."""
+    low_hdr = header.lower()
+    low_all = full_text.lower()
+    if "punch hole not supported" in low_hdr or ("compression failed" in low_hdr and "punch hole" in low_hdr):
+        return "apfs_punch_hole_compression"
+    if (
+        re.search(r"\bzerofill\b", low_all)
+        and re.search(r"\bunion\s+all\b", low_all)
+        and (
+            err_kind == "wrong_result"
+            or "mismatch" in low_hdr
+            or "it misses:" in low_hdr
+            or "found a potential bug" in low_hdr
+        )
+    ):
+        return "zerofill_union_all"
+    return ""
 
 
 def load_known_issues(engine: str) -> list[dict]:
@@ -471,6 +518,8 @@ def parse_bug_log(
 
     matches = match_known_issues(engine, sql_text, err_msg)
     best = next((m for m in matches if m["relation"] == "rediscovery"), matches[0] if matches else None)
+    fp_reason = detect_false_positive(engine, header, text, err_kind)
+    relation = "false_positive" if fp_reason else (best["relation"] if best else "novel_candidate")
     preview = " ".join(sql_lines[-3:])[:160]
     return BugRecord(
         engine=engine,
@@ -482,10 +531,48 @@ def parse_bug_log(
         error_message=err_msg,
         signature=sig,
         matched_issue=best["issue"] if best else "",
-        relation=best["relation"] if best else "novel_candidate",
+        relation=relation,
         ours=str(best["ours"]).lower() if best else "false",
         sql_preview=preview,
+        false_positive_reason=fp_reason,
     )
+
+
+def _run_label(run_dir: Path, input_dir: Path) -> str:
+    try:
+        rel = run_dir.relative_to(input_dir)
+        s = str(rel)
+        return run_dir.name if s == "." else s
+    except ValueError:
+        return run_dir.name
+
+
+def parse_stdout_query_count(stdout_path: Path) -> int | None:
+    """Return the highest 'Executed N queries' count reported in sqlancer.stdout.log."""
+    if not stdout_path.exists():
+        return None
+    best: int | None = None
+    for line in stdout_path.read_text(errors="replace").splitlines():
+        m = EXECUTED_QUERIES_RE.search(line)
+        if m:
+            n = int(m.group(1))
+            if best is None or n > best:
+                best = n
+    return best
+
+
+def _summarize_run_status(rep_bugs: list[BugRecord]) -> str:
+    if not rep_bugs:
+        return "clean"
+    counts: Counter[str] = Counter()
+    for b in rep_bugs:
+        if b.relation == "false_positive":
+            counts[f"false_positive:{b.false_positive_reason}"] += 1
+        elif b.matched_issue:
+            counts[f"known_issue:#{b.matched_issue}({b.relation})"] += 1
+        else:
+            counts["novel_candidate"] += 1
+    return "; ".join(f"{k}={v}" for k, v in counts.most_common())
 
 
 def _infer_run_context(run_dir: Path, default_engine: str, default_oracle: str) -> dict:
@@ -538,6 +625,10 @@ def analyze_directory(
             )
             for b in bug_logs
         ]
+        real_bugs = [b for b in rep_bugs if b.relation != "false_positive"]
+        fp_bugs = [b for b in rep_bugs if b.relation == "false_positive"]
+        stdout_queries = parse_stdout_query_count(rdir / "sqlancer.stdout.log")
+        query_count = stdout_queries if stdout_queries is not None else stats["total_statements"]
         all_bugs.extend(rep_bugs)
         if copy_smoke_dir and bug_logs:
             dest_dir = copy_smoke_dir / ctx["engine"] / ctx["oracle"] / ctx["rep"]
@@ -545,20 +636,30 @@ def analyze_directory(
             for b in bug_logs:
                 shutil.copy2(b, dest_dir / b.name)
 
-        timed = [b.time_found_sec for b in rep_bugs if b.time_found_sec is not None]
+        timed = [b.time_found_sec for b in real_bugs if b.time_found_sec is not None]
+        uniq_real = len({b.signature for b in real_bugs})
         rep_summaries.append({
+            "run": _run_label(rdir, input_dir),
             "rep": ctx["rep"],
             "engine": ctx["engine"],
             "oracle": ctx["oracle"],
+            "query_count": query_count,
+            "stdout_queries": stdout_queries,
             **stats,
+            "raw_reports": len(rep_bugs),
             "raw_bug_logs": len(rep_bugs),
-            "unique_signatures": len({b.signature for b in rep_bugs}),
+            "false_positives": len(fp_bugs),
+            "zlib_aborts": sum(1 for b in fp_bugs if b.false_positive_reason == "apfs_punch_hole_compression"),
+            "unique_bugs": uniq_real,
+            "unique_signatures": uniq_real,
+            "known_issue_or_false_positive_status": _summarize_run_status(rep_bugs),
             "time_to_first_bug_sec": min(timed) if timed else None,
         })
 
-    # Deduplicate across reps per (engine, oracle, signature), keeping earliest hit.
+    # Deduplicate non-false-positive bugs across reps per (engine, oracle, signature), keeping earliest hit.
     dedup: dict[tuple[str, str, str], BugRecord] = {}
-    for b in sorted(all_bugs, key=lambda x: (x.time_found_sec is None, x.time_found_sec or 0.0)):
+    real_all = [b for b in all_bugs if b.relation != "false_positive"]
+    for b in sorted(real_all, key=lambda x: (x.time_found_sec is None, x.time_found_sec or 0.0)):
         key = (b.engine, b.oracle, b.signature)
         if key not in dedup:
             dedup[key] = b
@@ -575,11 +676,11 @@ def analyze_directory(
         ttfb_vals = sorted(r["time_to_first_bug_sec"] for r in reps if r.get("time_to_first_bug_sec") is not None)
         mid = lambda xs: xs[len(xs) // 2] if len(xs) % 2 == 1 else round((xs[len(xs) // 2 - 1] + xs[len(xs) // 2]) / 2, 3)
 
-        # Cumulative unique bugs over time across all bugs in this (engine, oracle) group.
+        # Cumulative unique non-false-positive bugs over time across this (engine, oracle) group.
         seen_sigs: set[str] = set()
         curve = []
         eng_bugs = [
-            b for b in sorted(all_bugs, key=lambda x: (x.time_found_sec is None, x.time_found_sec or 0.0))
+            b for b in sorted(real_all, key=lambda x: (x.time_found_sec is None, x.time_found_sec or 0.0))
             if b.engine == eng and b.oracle == orc
         ]
         for b in eng_bugs:
@@ -600,12 +701,17 @@ def analyze_directory(
             "bugs_over_time": curve,
         })
 
+    fp_all = [b for b in all_bugs if b.relation == "false_positive"]
     return {
         "input_dir": str(input_dir),
         "reps": rep_summaries,
         "by_config": by_config,
         "total_raw_bug_logs": len(all_bugs),
+        "total_false_positives": len(fp_all),
+        "zlib_aborts": sum(1 for b in fp_all if b.false_positive_reason == "apfs_punch_hole_compression"),
+        "zerofill_union_all_fp": sum(1 for b in fp_all if b.false_positive_reason == "zerofill_union_all"),
         "unique_bugs": [asdict(b) for b in dedup.values()],
+        "false_positives": [asdict(b) for b in fp_all],
     }
 
 
@@ -629,6 +735,25 @@ def format_rq2_latex_table(by_config: list[dict]) -> str:
     return "\n".join(lines)
 
 
+def write_runs_csv(reps: list[dict], csv_path: Path) -> None:
+    """Write per-run SQLancer summary CSV (Task 3: run, engine, oracle, counts, status)."""
+    csv_path.parent.mkdir(parents=True, exist_ok=True)
+    fields = [
+        "run",
+        "engine",
+        "oracle",
+        "query_count",
+        "raw_reports",
+        "unique_bugs",
+        "known_issue_or_false_positive_status",
+    ]
+    with open(csv_path, "w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=fields)
+        w.writeheader()
+        for row in reps:
+            w.writerow({k: row.get(k, "") for k in fields})
+
+
 def write_results_csv(unique_bugs: list[dict], csv_path: Path) -> None:
     """Write deduplicated SQLancer findings to CSV."""
     csv_path.parent.mkdir(parents=True, exist_ok=True)
@@ -643,6 +768,7 @@ def write_results_csv(unique_bugs: list[dict], csv_path: Path) -> None:
         "matched_issue",
         "relation",
         "ours",
+        "false_positive_reason",
         "error_message",
         "sql_preview",
     ]
@@ -688,6 +814,92 @@ def _cmd_run(a: argparse.Namespace) -> int:
     return 0
 
 
+def run_rq2_suite(
+    jar: Path,
+    suite_dir: Path,
+    configs: tuple[tuple[str, str], ...] = RQ2_CONFIGS,
+    timeout_seconds: int = RQ2_TIMEOUT_SECONDS,
+    reps: int = RQ2_REPS,
+    num_queries: int = RQ2_NUM_QUERIES,
+    num_threads: int = 1,
+    memory_max: str = "",
+    parallel: bool = True,
+    dry_run: bool = False,
+) -> dict:
+    """Run all RQ2 (engine, oracle) configs sequentially per engine (optionally engines in parallel)."""
+    suite_dir.mkdir(parents=True, exist_ok=True)
+
+    def _run_engine(engine: str, oracle: str) -> list[dict]:
+        mem = memory_max or ENGINES[engine]["memory_max"]
+        cfg_dir = suite_dir / f"{engine}_{oracle.lower()}"
+        out = []
+        for rep_idx in range(1, reps + 1):
+            out.append(
+                run_single_rep(
+                    jar=jar,
+                    engine=engine,
+                    oracle=oracle,
+                    rep_dir=cfg_dir / f"rep{rep_idx}",
+                    timeout_seconds=timeout_seconds,
+                    num_threads=num_threads,
+                    num_queries=num_queries,
+                    memory_max=mem,
+                    dry_run=dry_run,
+                )
+            )
+        return out
+
+    results_by_config: dict[str, list[dict]] = {}
+    if parallel and len(configs) > 1:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=len(configs)) as pool:
+            futs = {pool.submit(_run_engine, eng, orc): f"{eng}:{orc}" for eng, orc in configs}
+            for fut in concurrent.futures.as_completed(futs):
+                results_by_config[futs[fut]] = fut.result()
+    else:
+        for eng, orc in configs:
+            results_by_config[f"{eng}:{orc}"] = _run_engine(eng, orc)
+
+    summary = None
+    if not dry_run:
+        summary = analyze_directory(suite_dir)
+        write_runs_csv(summary["reps"], suite_dir / "runs_summary.csv")
+        write_results_csv(summary["unique_bugs"], suite_dir / "bugs_unique.csv")
+        (suite_dir / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+        (suite_dir / "rq2_table.tex").write_text(format_rq2_latex_table(summary["by_config"]))
+    return {"suite_dir": str(suite_dir), "configs": results_by_config, "summary": summary}
+
+
+def _cmd_suite(a: argparse.Namespace) -> int:
+    timeout_seconds = int(round(a.hours * 3600)) if a.hours is not None else a.timeout_seconds
+    if timeout_seconds > 600 and not a.allow_long:
+        raise SystemExit(
+            f"Refusing timeout {timeout_seconds}s > 600s without --allow-long "
+            "(per TODAY_2026-12-09.md: use --allow-long once configuration is confirmed)."
+        )
+    selected = tuple(
+        (eng, orc) for eng, orc in RQ2_CONFIGS if not a.engines or eng in a.engines
+    )
+    work = fuzz_work_dir()
+    tag = a.tag or f"rq2_{timeout_seconds}s_{a.reps}rep_{time.strftime('%Y%m%d_%H%M%S')}"
+    suite_dir = work / "sqlancer_runs" / tag
+    res = run_rq2_suite(
+        jar=a.jar,
+        suite_dir=suite_dir,
+        configs=selected,
+        timeout_seconds=timeout_seconds,
+        reps=a.reps,
+        num_queries=a.num_queries,
+        num_threads=a.num_threads,
+        memory_max=a.memory_max,
+        parallel=not a.sequential,
+        dry_run=a.dry_run,
+    )
+    print(json.dumps(res, indent=2))
+    if a.fail_on_zlib_abort and res.get("summary") and res["summary"].get("zlib_aborts", 0) > 0:
+        raise SystemExit(f"Detected {res['summary']['zlib_aborts']} ZLIB/punch-hole compression aborts.")
+    return 0
+
+
 def _cmd_analyze(a: argparse.Namespace) -> int:
     report = analyze_directory(
         input_dir=a.input_dir,
@@ -696,7 +908,9 @@ def _cmd_analyze(a: argparse.Namespace) -> int:
         copy_smoke_dir=a.copy_smoke_dir,
     )
     if a.csv_out:
-        write_results_csv(report["unique_bugs"], a.csv_out)
+        write_runs_csv(report["reps"], a.csv_out)
+    if a.bugs_csv_out:
+        write_results_csv(report["unique_bugs"], a.bugs_csv_out)
     if a.json_out:
         a.json_out.parent.mkdir(parents=True, exist_ok=True)
         a.json_out.write_text(json.dumps(report, indent=2) + "\n")
@@ -730,17 +944,37 @@ def main() -> int:
     rp.add_argument("--extra-arg", action="append", default=[])
     rp.add_argument("--dry-run", action="store_true")
 
+    ap_suite = sub.add_parser("suite", help="Run fixed RQ2 suite (TiDB DQP, MySQL DQP, PG NOREC)")
+    ap_suite.add_argument("--jar", type=Path, required=True)
+    ap_suite.add_argument("--hours", type=float, default=None, help="Wall-clock budget per rep in hours (e.g. 1 or 12)")
+    ap_suite.add_argument("--timeout-seconds", type=int, default=RQ2_TIMEOUT_SECONDS)
+    ap_suite.add_argument("--allow-long", action="store_true", help="Required for runs > 600s")
+    ap_suite.add_argument("--reps", type=int, default=RQ2_REPS)
+    ap_suite.add_argument("--num-queries", type=int, default=RQ2_NUM_QUERIES)
+    ap_suite.add_argument("--num-threads", type=int, default=1)
+    ap_suite.add_argument("--memory-max", default="")
+    ap_suite.add_argument("--engines", nargs="+", choices=sorted(ENGINES), default=[])
+    ap_suite.add_argument("--sequential", action="store_true", help="Run engines one after another instead of concurrently")
+    ap_suite.add_argument("--tag", default="")
+    ap_suite.add_argument("--fail-on-zlib-abort", action="store_true")
+    ap_suite.add_argument("--dry-run", action="store_true")
+
     ap_an = sub.add_parser("analyze", help="Parse SQLancer logs, deduplicate, and export CSV/JSON")
     ap_an.add_argument("--input-dir", type=Path, required=True)
     ap_an.add_argument("--engine", choices=sorted(ENGINES), default="tidb")
     ap_an.add_argument("--oracle", default="unknown")
-    ap_an.add_argument("--csv-out", type=Path, default=None)
+    ap_an.add_argument("--csv-out", type=Path, default=None, help="Per-run summary CSV")
+    ap_an.add_argument("--bugs-csv-out", type=Path, default=None, help="Deduplicated unique bugs CSV")
     ap_an.add_argument("--json-out", type=Path, default=None)
     ap_an.add_argument("--tex-out", type=Path, default=None)
     ap_an.add_argument("--copy-smoke-dir", type=Path, default=None)
 
     args = ap.parse_args()
-    return _cmd_run(args) if args.cmd == "run" else _cmd_analyze(args)
+    if args.cmd == "run":
+        return _cmd_run(args)
+    if args.cmd == "suite":
+        return _cmd_suite(args)
+    return _cmd_analyze(args)
 
 
 if __name__ == "__main__":
